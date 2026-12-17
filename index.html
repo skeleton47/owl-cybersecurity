@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <title>بومه (OWL) — عينك اللي بتشوف الخطر قبل ما تقع فيه</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="./config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/main.css">
+  <link rel="stylesheet" href="./styles/animations.css">
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body min-h-screen owl-grid-bg flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 bg-surface-container-lowest/95 backdrop-blur border-b border-outline-variant">
+    <div class="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-gutter-md flex items-center justify-between gap-2 sm:gap-gutter-md">
+      <a href="#hero" class="flex items-center gap-2 shrink-0">
+        <span class="font-brand text-brand-logo text-primary leading-none">بومه</span>
+        <span class="px-2 py-0.5 rounded bg-cyber-blue/15 border border-cyber-blue/40 font-mono text-[11px] text-cyber-blue tracking-wider">OWL</span>
+      </a>
+
+      <nav aria-label="التنقل الرئيسي" class="hidden lg:flex items-center gap-gutter-lg">
+        <a href="#hero" class="font-label text-label-lg text-primary">الرئيسية</a>
+        <a href="#how-it-works" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">إزاي بنشتغل</a>
+        <a href="#features" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">المميزات</a>
+        <a href="#individuals" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">للأفراد</a>
+        <a href="#enterprise" class="font-label text-label-lg text-on-surface-variant hover:text-on-surface transition-colors">للشركات</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+        <a id="public-auth-link" href="./pages/auth.html" class="hidden sm:inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors">
+          تسجيل الدخول
+        </a>
+        <a href="./pages/dashboard.html" class="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-sm sm:text-label-lg hover:bg-primary transition-colors whitespace-nowrap">
+          <span>ابدأ دلوقتي</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+        </a>
+        <button id="mobile-nav-btn" type="button" aria-label="فتح القائمة" aria-expanded="false" class="lg:hidden p-2 rounded bg-surface-container border border-outline-variant text-on-surface hover:border-primary transition-colors">
+          <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Nav Drawer -->
+    <div id="mobile-nav-drawer" hidden class="lg:hidden border-t border-outline-variant bg-surface-container-low px-gutter-lg py-gutter-md flex flex-col gap-gutter-sm">
+      <a href="#hero" class="py-gutter-xs font-label text-label-lg text-primary">الرئيسية</a>
+      <a href="#how-it-works" class="py-gutter-xs font-label text-label-lg text-on-surface">إزاي بنشتغل</a>
+      <a href="#features" class="py-gutter-xs font-label text-label-lg text-on-surface">المميزات</a>
+      <a href="#individuals" class="py-gutter-xs font-label text-label-lg text-on-surface">للأفراد</a>
+      <a href="#enterprise" class="py-gutter-xs font-label text-label-lg text-on-surface">للشركات</a>
+      <a href="./pages/auth.html" class="py-gutter-xs font-label text-label-lg text-on-surface-variant">تسجيل الدخول</a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero Section -->
+    <section id="hero" class="max-w-4xl mx-auto px-4 sm:px-gutter-lg py-section flex flex-col items-center text-center gap-gutter-lg">
+      <span class="inline-flex items-center gap-2 px-gutter-md py-gutter-xs rounded-full bg-surface-container border border-cyber-blue/40 font-label text-label-sm text-cyber-blue">
+        <span class="w-2 h-2 rounded-full bg-cyber-blue animate-pulse"></span>
+        منصة OWL (بومه) الذكية لكشف الاحتيال الرقمي والصوتي
+      </span>
+
+      <h1 class="font-display text-display-lg-mobile lg:text-display-lg text-on-surface text-balance">
+        عينك اللي بتشوف الخطر قبل ما تقع فيه.
+      </h1>
+
+      <p class="font-body text-body-lg text-on-surface-variant max-w-2xl text-pretty">
+        رسالة مشبوهة؟ لينك غريب؟ فويس نوت من حد بيطلب منك فلوس؟ متاخدش أي مخاطرة قبل ما تفحصه مع بومه. مش كل رسالة بتوصلك حقيقية، ومش كل صوت بتسمعه مضمون.
+      </p>
+
+      <!-- Quick Live Demo Check Bar -->
+      <form id="quick-scan-form" class="w-full max-w-2xl bg-surface-container border border-outline-variant focus-within:border-primary rounded-md p-gutter-sm flex flex-col sm:flex-row gap-gutter-sm transition-colors">
+        <input id="quick-scan-input" type="text" placeholder="ابعتلنا اللينك أو الرسالة اللي شاكك فيها للفحص السريع..." class="flex-1 bg-surface-container-lowest border-0 rounded text-on-surface placeholder-outline px-gutter-md py-gutter-sm font-body text-body-md focus:ring-1 focus:ring-primary">
+        <button type="submit" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+          <span>افحص دلوقتي</span>
+        </button>
+      </form>
+
+      <div id="quick-scan-result" hidden class="w-full max-w-2xl p-gutter-md rounded-md bg-surface-container border border-secondary text-body-md text-on-surface flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md text-right">
+        <div class="flex flex-col gap-1.5">
+          <span id="quick-scan-badge" class="self-start"></span>
+          <span id="quick-scan-msg" class="text-body-md"></span>
+        </div>
+        <a id="quick-scan-link" href="./pages/message-intelligence.html" class="font-label text-label-lg text-primary hover:underline shrink-0">افتح التحليل الكامل ←</a>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-gutter-md">
+        <a href="./pages/message-intelligence.html" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+          <span>افحص دلوقتي</span>
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">shield</span>
+        </a>
+        <button type="button" data-open-owl-chat="true" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded bg-surface-container border border-cyber-blue/50 text-cyber-blue font-label text-label-lg hover:bg-cyber-blue/10 transition-colors">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">smart_toy</span>
+          <span>اسأل بومة OWL</span>
+        </button>
+        <a href="#how-it-works" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors">
+          <span>اعرف بومه بيشتغل إزاي</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- High-Contrast Callout Band -->
+    <section class="bg-secondary-container text-on-secondary-container py-gutter-lg border-y border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">warning</span>
+          <p class="font-headline text-headline-sm text-on-secondary-container">
+            خلي بالك: 68% من محاولات النصب في مصر بتبدأ برسالة SMS أو فويس نوت بيستعجلك تحوّل فلوس!
+          </p>
+        </div>
+        <a href="./pages/voice-intelligence.html" class="shrink-0 px-gutter-lg py-gutter-sm rounded-full bg-surface-container-lowest text-on-surface font-label text-label-lg hover:bg-surface-container transition-colors">
+          جرّب فحص الصوت دلوقتي
+        </a>
+      </div>
+    </section>
+
+    <!-- Statistics Section -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section">
+      <div class="flex items-center justify-between flex-wrap gap-gutter-md mb-gutter-xl">
+        <div>
+          <span class="inline-block px-gutter-md py-gutter-xs rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm mb-gutter-sm">
+            إحصائيات المنصة — بيانات عرض تجريبية
+          </span>
+          <h2 class="font-headline text-headline-lg text-on-surface">أرقام بتوضح حجم الخطر اللي بنوقفه</h2>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-lg items-stretch">
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <span class="font-body text-body-sm text-on-surface-variant">إجمالي عمليات الفحص التجريبية</span>
+          <p class="font-mono text-display-lg-mobile text-primary tabular-nums">148,920</p>
+          <span class="font-body text-body-sm text-on-surface-variant">رسائل، روابط، وتسجيلات صوتية</span>
+        </article>
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <span class="font-body text-body-sm text-on-surface-variant">روابط تقليد InstaPay و Fawry</span>
+          <p class="font-mono text-display-lg-mobile text-secondary tabular-nums">19,430</p>
+          <span class="font-body text-body-sm text-on-surface-variant">مواقع مزيفة تم رصدها</span>
+        </article>
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <span class="font-body text-body-sm text-on-surface-variant">مكالمات وفويس نوت مشبوهة</span>
+          <p class="font-mono text-display-lg-mobile text-tertiary-container tabular-nums">7,815</p>
+          <span class="font-body text-body-sm text-on-surface-variant">انتحال شخصية وضغط مالي</span>
+        </article>
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <span class="font-body text-body-sm text-on-surface-variant">مؤسسات وجامعات محمية (Demo)</span>
+          <p class="font-mono text-display-lg-mobile text-on-surface tabular-nums">64</p>
+          <span class="font-body text-body-sm text-on-surface-variant">بنوك، شركات، وهيئات تعليمية</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section id="how-it-works" class="bg-surface-container-low border-y border-outline-variant py-section">
+      <div class="max-w-7xl mx-auto px-4 sm:px-gutter-lg">
+        <div class="text-center max-w-2xl mx-auto mb-gutter-xl">
+          <span class="inline-block px-gutter-md py-gutter-xs rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm mb-gutter-sm">
+            إزاي بومه بيشتغل؟
+          </span>
+          <h2 class="font-headline text-headline-lg text-on-surface mb-gutter-sm">3 خطوات بسيطة تفصلك عن الحقيقة</h2>
+          <p class="font-body text-body-md text-on-surface-variant">مش محتاج خبرة تقنية. ابعت المحتوى اللي شاكك فيه وإحنا هنشرحلك كل حاجة بالعامية المصرية.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+          <article class="owl-card owl-card-interactive bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high font-mono text-label-sm text-primary">STEP 01</span>
+              <span class="material-symbols-outlined text-primary" aria-hidden="true">upload_file</span>
+            </div>
+            <h3 class="font-headline text-headline-sm text-on-surface">ابعت الرسالة أو التسجيل اللي شاكك فيه</h3>
+            <p class="font-body text-body-md text-on-surface-variant">الصق نص رسالة SMS أو واتساب، اكتب اللينك، أو ارفع فويس نوت وصورة سكرين شوت.</p>
+          </article>
+
+          <article class="owl-card owl-card-interactive bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high font-mono text-label-sm text-primary">STEP 02</span>
+              <span class="material-symbols-outlined text-primary" aria-hidden="true">psychology</span>
+            </div>
+            <h3 class="font-headline text-headline-sm text-on-surface">سيب بومه يحلل المحتوى ويدور على علامات الاحتيال</h3>
+            <p class="font-body text-body-md text-on-surface-variant">بنفحص الدومين، تقليد العلامات التجارية، أسلوب الاستعجال، ونغمة الكلام في التسجيل.</p>
+          </article>
+
+          <article class="owl-card owl-card-interactive bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <span class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high font-mono text-label-sm text-primary">STEP 03</span>
+              <span class="material-symbols-outlined text-primary" aria-hidden="true">fact_check</span>
+            </div>
+            <h3 class="font-headline text-headline-sm text-on-surface">شوف النتيجة وافهم إيه اللي خلاه يشك في المحتوى</h3>
+            <p class="font-body text-body-md text-on-surface-variant">مش بنقولك آمن أو خطر وخلاص—بنشرحلك الأسباب بالتفصيل وبنديك نصيحة عملية.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Main Modules -->
+    <section id="features" class="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section">
+      <div class="mb-gutter-xl">
+        <span class="inline-block px-gutter-md py-gutter-xs rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm mb-gutter-sm">
+          منظومة بومه الأساسية
+        </span>
+        <h2 class="font-headline text-headline-lg text-on-surface">3 وحدات ذكية بتشتغل مع بعض لحمايتك</h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">mark_email_read</span>
+            <h3 class="font-headline text-headline-md text-on-surface">بومه Message Intelligence</h3>
+            <p class="font-body text-body-md text-on-surface-variant">
+              تحليل الرسائل والروابط والصور لاكتشاف محاولات Phishing وتقليد InstaPay وFawry والبنوك المصرية، حتى لو الموقع عليه شهادة SSL.
+            </p>
+          </div>
+          <a href="./pages/message-intelligence.html" class="font-label text-label-lg text-primary hover:underline">جرّب فحص الرسائل ←</a>
+        </article>
+
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">graphic_eq</span>
+            <h3 class="font-headline text-headline-md text-on-surface">بومه Voice Intelligence</h3>
+            <p class="font-body text-body-md text-on-surface-variant">
+              تحليل الفويس نوت والمكالمات المسجلة: تفريغ الكلام بالمصري، رصد طلبات الفلوس المستعجلة، والفصل بين نمط الاحتيال ومؤشرات Deepfake.
+            </p>
+          </div>
+          <a href="./pages/voice-intelligence.html" class="font-label text-label-lg text-primary hover:underline">جرّب فحص الصوت ←</a>
+        </article>
+
+        <article class="owl-bracket-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-md">
+            <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">monitoring</span>
+            <h3 class="font-headline text-headline-md text-on-surface">بومه Threat Intelligence</h3>
+            <p class="font-body text-body-md text-on-surface-variant">
+              لوحة استخبارات التهديدات للمؤسسات: متابعة تطور حملات النصب، أكتر العلامات التجارية استهدافاً، وتقارير جاهزة للإدارة.
+            </p>
+          </div>
+          <a href="./pages/threat-intelligence.html" class="font-label text-label-lg text-primary hover:underline">شوف استخبارات التهديدات ←</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- Audience Sections -->
+    <section id="individuals" class="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section border-t border-outline-variant grid grid-cols-1 lg:grid-cols-2 gap-gutter-xl">
+      <article class="owl-card bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-md">
+          <span class="self-start px-gutter-md py-gutter-xs rounded-full bg-surface-container-high text-primary font-label text-label-sm">للأفراد</span>
+          <h3 class="font-headline text-headline-md text-on-surface">حماية يومية ليك ولعيلتك من غير تعقيد</h3>
+          <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface-variant">
+            <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span><span>فحص سريع لرسائل الجوايز وتحديث الحساب البنكي</span></li>
+            <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span><span>تأكد من أي فويس نوت بيطلب تحويل طارئ قبل ما تبعت</span></li>
+            <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span><span>شرح واضح بالعامية المصرية لسبب الخطورة</span></li>
+          </ul>
+        </div>
+        <a href="./pages/auth.html" class="self-start px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">اعمل حساب فرد مجاني</a>
+      </article>
+
+      <article id="enterprise" class="owl-card bg-surface-container-low border border-outline-variant rounded-lg p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-md">
+          <span class="self-start px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">للشركات والمؤسسات</span>
+          <h3 class="font-headline text-headline-md text-on-surface">حماية الفرق والموظفين مع احترام الخصوصية</h3>
+          <ul class="flex flex-col gap-gutter-sm font-body text-body-md text-on-surface-variant">
+            <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span><span>رصد الأقسام الأكثر عرضة لمحاولات التصيد بإحصائيات مجمعة</span></li>
+            <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span><span>خصوصية تامة: رسائل وتسجيلات الموظفين لا تُكشف تلقائياً للإدارة</span></li>
+            <li class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span><span>تقارير أسبوعية وشهرية جاهزة للعرض على الإدارة والجهات الرقابية</span></li>
+          </ul>
+        </div>
+        <a href="./pages/enterprise.html" class="self-start px-gutter-lg py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors">استكشف بوابة المؤسسات</a>
+      </article>
+    </section>
+
+    <!-- Security & Privacy + FAQ -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-gutter-lg py-section border-t border-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+      <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+        <span class="self-start px-gutter-md py-gutter-xs rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm">الخصوصية والأمان</span>
+        <h2 class="font-headline text-headline-lg text-on-surface">بياناتك بتتحلل لحمايتك، مش لتتبعك</h2>
+        <p class="font-body text-body-md text-on-surface-variant">
+          في بومه، كل عملية فحص بتتم بتشفير كامل، وتقدر تمسح سجل الفحوصات في أي وقت. في باقات الشركات، الإدارة بتشوف مؤشرات الخطر المجمعة بس—ومفيش أي اطلاع على رسائل الموظفين الشخصية إلا بتصريح وتحقيق رسمي.
+        </p>
+      </div>
+
+      <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+        <details class="bg-surface-container border border-outline-variant rounded-md p-gutter-md hover:border-primary/40 transition-colors" open>
+          <summary class="font-headline text-headline-sm text-on-surface cursor-pointer">هل علامة القفل (SSL) معناها إن الموقع آمن 100%؟</summary>
+          <p class="mt-gutter-sm font-body text-body-md text-on-surface-variant">لأ خالص! النصابين دلوقتي بيطلعوا شهادات SSL مجانية في دقايق. عشان كده بومه بيفحص الدومين، عمره، وتقليد العلامات التجارية مش شهادة SSL بس.</p>
+        </details>
+        <details class="bg-surface-container border border-outline-variant rounded-md p-gutter-md hover:border-primary/40 transition-colors">
+          <summary class="font-headline text-headline-sm text-on-surface cursor-pointer">إزاي بومه بيكتشف الاحتيال في الفويس نوت؟</summary>
+          <p class="mt-gutter-sm font-body text-body-md text-on-surface-variant">بنفرق بين حاجتين: نمط الكلام الاحتيالي (زي الاستعجال وطلب الفلوس وانتحال صفة خدمة عملاء) وبين التحليل التقني للتزييف الصوتي (Deepfake) اللي بنوضحلك نسبة الثقة وحدود النموذج فيه بكل صراحة.</p>
+        </details>
+        <details class="bg-surface-container border border-outline-variant rounded-md p-gutter-md hover:border-primary/40 transition-colors">
+          <summary class="font-headline text-headline-sm text-on-surface cursor-pointer">هل النتائج الحالية متصلة بذكاء اصطناعي فعلي؟</summary>
+          <p class="mt-gutter-sm font-body text-body-md text-on-surface-variant">النسخة المعروضة حالياً هي نموذج عرض تفاعلي (Demo) بمحاكاة ذكية لعمليات الفحص، وموضح في كل شاشة إيه اللي شغال محاكاة وإيه اللي جاهز للربط بالـ APIs.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-surface-container-low border-t border-outline-variant py-gutter-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-gutter-lg flex flex-col md:flex-row items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="font-brand text-brand-logo text-primary leading-none">بومه</span>
+        <span class="font-body text-body-sm text-on-surface-variant">— OWL Cybersecurity. منصة مصرية ذكية لكشف الاحتيال الرقمي والصوتي.</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-gutter-lg font-body text-body-sm text-on-surface-variant">
+        <a href="./pages/dashboard.html" class="hover:text-primary transition-colors">لوحة التحكم</a>
+        <a href="./pages/scan-history.html" class="hover:text-primary transition-colors">سجل الفحوصات</a>
+        <a href="./pages/reports.html" class="hover:text-primary transition-colors">التقارير</a>
+        <a href="./pages/settings.html" class="hover:text-primary transition-colors">الإعدادات</a>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="./scripts/pages/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>الملف الشخصي والإعدادات — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-5xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Profile & Password -->
+      <form id="profile-form" novalidate class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-sm text-on-surface">بيانات الحساب والملف الشخصي</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">الاسم</span>
+            <input id="settings-name" type="text" value="أحمد محمود" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني</span>
+            <input id="settings-email" type="email" dir="ltr" value="ahmed@nilefintech.eg" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">اللغة المفضلة</span>
+            <select id="settings-lang" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+              <option value="ar-EG" selected>العربية (المصرية)</option>
+              <option value="en">English (قريباً)</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">تغيير كلمة المرور</span>
+            <input id="settings-password" type="password" dir="ltr" placeholder="كلمة مرور جديدة (اختياري)" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+        <button type="submit" class="self-start px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+          حفظ التعديلات
+        </button>
+      </form>
+
+      <!-- Notifications & Privacy -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-sm text-on-surface">إعدادات الإشعارات والخصوصية</h2>
+        <label class="flex items-center justify-between gap-2 p-gutter-sm rounded bg-surface-container-low cursor-pointer">
+          <span class="font-body text-body-md">تنبيهات فورية عند رصد رابط خطورة عالية</span>
+          <input id="pref-high-risk-alerts" type="checkbox" checked class="rounded text-primary-container focus:ring-primary">
+        </label>
+        <label class="flex items-center justify-between gap-2 p-gutter-sm rounded bg-surface-container-low cursor-pointer">
+          <span class="font-body text-body-md">مسح الملفات الصوتية تلقائياً بعد انتهاء التحليل</span>
+          <input id="pref-auto-delete-audio" type="checkbox" checked class="rounded text-primary-container focus:ring-primary">
+        </label>
+        <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center gap-gutter-sm">
+          <button id="settings-wipe-history" type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high border border-secondary-container/60 text-secondary font-label text-label-sm hover:border-secondary transition-colors">
+            مسح سجل الفحوصات والمحادثات
+          </button>
+          <button id="settings-restore-demo" type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-sm hover:border-primary transition-colors">
+            استرجاع بيانات العرض التجريبية
+          </button>
+        </div>
+      </section>
+
+      <!-- Active Sessions -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-sm text-on-surface">إدارة الجلسات النشطة</h2>
+        <div id="active-sessions-list" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/settings.js"></script>
+</body>
+</html>

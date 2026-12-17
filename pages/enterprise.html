@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>بوابة المؤسسات — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Privacy Notice -->
+      <div class="bg-surface-container-low border border-primary rounded-md p-gutter-md flex items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-primary text-headline-md shrink-0" aria-hidden="true">verified_user</span>
+        <p class="font-body text-body-md text-on-surface">
+          <strong>سياسة الخصوصية:</strong> رسائل وتسجيلات الموظفين الخاصة لا تظهر للمديرين بشكل افتراضي. اللوحة بتعرض إحصائيات مجمعة فقط، وأي تحقيق تفصيلي بيحتاج تصريح أمني مزدوج.
+        </p>
+      </div>
+
+      <!-- Dept Exposure & Team -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-sm text-on-surface">الأقسام الأكثر تعرضاً لمحاولات التصيد (مجمع)</h2>
+            <span class="font-body text-body-sm text-on-surface-variant">اضغط للتفاصيل</span>
+          </div>
+          <div id="dept-exposure-list" class="flex flex-col gap-gutter-sm"></div>
+        </article>
+
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-sm text-on-surface">إدارة أعضاء الفريق والصلاحيات</h2>
+            <button id="invite-member-btn" type="button" class="px-gutter-sm py-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm hover:bg-primary transition-colors">
+              + دعوة عضو
+            </button>
+          </div>
+          <div id="team-members-list" class="divide-y divide-outline-variant"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/enterprise.js"></script>
+</body>
+</html>

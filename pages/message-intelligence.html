@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>تحليل الرسائل والروابط — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Input Interface -->
+      <section class="bg-surface-container border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 class="font-headline text-headline-sm text-on-surface">أدخل المحتوى للفحص</h2>
+          <div class="flex flex-wrap gap-gutter-xs">
+            <button type="button" data-load-sample="phishing" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-secondary hover:border-secondary transition-colors">مثال نصب InstaPay</button>
+            <button type="button" data-load-sample="prize" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-tertiary-container hover:border-tertiary-container transition-colors">مثال جائزة فوري</button>
+            <button type="button" data-load-sample="safe" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors">مثال رسالة آمنة</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-md">
+          <div class="lg:col-span-8 flex flex-col gap-gutter-md min-w-0">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface">نص الرسالة (SMS / واتساب / إيميل)</span>
+              <textarea id="msg-input" rows="4" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-outline p-gutter-md font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary" placeholder="ابعتلنا نص الرسالة هنا...">تنبيه عاجل من InstaPay: تم إيقاف محفظتك مؤقتاً. لتجنب الغلق النهائي حدث بياناتك خلال ساعة عبر الرابط: https://instapay-eg-verify.com/login</textarea>
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-on-surface">الرابط المشبوه (URL)</span>
+              <input id="url-input" type="url" dir="ltr" value="https://instapay-eg-verify.com/login" placeholder="https://..." class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary">
+            </label>
+          </div>
+
+          <div class="lg:col-span-4 flex flex-col gap-gutter-md min-w-0">
+            <div id="msg-dropzone" class="flex-1 border-2 border-dashed border-outline-variant rounded-md bg-surface-container-lowest p-gutter-md flex flex-col items-center justify-center text-center gap-gutter-sm transition-colors">
+              <span class="material-symbols-outlined text-headline-lg text-primary" aria-hidden="true">add_photo_alternate</span>
+              <p class="font-label text-label-lg text-on-surface">اسحب سكرين شوت أو ملف نصي</p>
+              <p class="font-body text-body-sm text-on-surface-variant">PNG, JPG, TXT (اختياري)</p>
+              <input id="file-upload" type="file" accept=".png,.jpg,.jpeg,.txt" class="text-body-sm text-on-surface-variant max-w-full cursor-pointer">
+              <div id="msg-file-preview" hidden class="w-full p-2 rounded bg-surface-container-high border border-outline-variant flex items-center justify-between gap-2"></div>
+            </div>
+            <button id="analyze-btn" type="button" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors flex items-center justify-center gap-gutter-sm disabled:opacity-50">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">radar</span>
+              <span>حلل المحتوى دلوقتي</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated Scanning Steps -->
+        <div id="scan-progress" hidden class="bg-surface-container-lowest border border-primary rounded-md p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-lg text-primary">بنحلل الرسالة واللينك دلوقتي، استنى لحظة...</span>
+            <span id="scan-percent" class="font-mono text-label-sm text-primary tabular-nums">0%</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-gutter-xs text-center">
+            <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">1. بنفحص الرابط</div>
+            <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">2. بنراجع الدومين</div>
+            <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">3. تقليد المواقع</div>
+            <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">4. بنحلل نص الرسالة</div>
+            <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">5. علامات الاحتيال</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detailed Analysis Results -->
+      <section id="results-section" class="flex flex-col gap-gutter-lg min-w-0">
+        <!-- Risk Banner -->
+        <article id="risk-banner" class="bg-surface-container border-2 border-secondary-container rounded-lg p-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md">
+          <div class="flex items-start gap-gutter-md min-w-0">
+            <span id="risk-icon" class="material-symbols-outlined text-display-lg-mobile text-secondary" aria-hidden="true">gpp_maybe</span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-gutter-sm mb-gutter-xs">
+                <span id="risk-badge" class="px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">خطورة عالية</span>
+                <span class="font-mono text-label-sm text-on-surface-variant">Heuristic Demo Result</span>
+              </div>
+              <h2 id="risk-headline" class="font-headline text-headline-md text-on-surface">خلي بالك! الرسالة دي فيها علامات قوية بتشير إنها محاولة نصب.</h2>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-md px-gutter-lg py-gutter-md text-center">
+              <span class="font-body text-body-sm text-on-surface-variant block">احتمالية الاحتيال</span>
+              <p id="risk-score" class="font-mono text-headline-lg text-secondary tabular-nums">94%</p>
+            </div>
+            <button id="ask-owl-about-msg" type="button" class="px-gutter-md py-gutter-md rounded-md bg-surface-container-high border border-cyber-blue/50 text-cyber-blue font-label text-label-sm hover:bg-cyber-blue/10 transition-colors">
+              اسأل بومة OWL
+            </button>
+          </div>
+        </article>
+
+        <!-- Technical & Linguistic Breakdown -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md min-w-0">
+            <div class="flex flex-col gap-gutter-md min-w-0">
+              <h3 class="font-headline text-headline-sm text-on-surface">تحليل الرابط والدومين وشهادة SSL</h3>
+              <div class="flex flex-col gap-gutter-sm divide-y divide-outline-variant">
+                <div class="pt-gutter-xs flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-gutter-sm min-w-0">
+                  <span class="font-body text-body-md text-on-surface-variant">الدومين المفحوص</span>
+                  <span id="res-domain" dir="ltr" class="font-mono text-mono-md text-on-surface break-all sm:text-left">instapay-eg-verify.com</span>
+                </div>
+                <div class="pt-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-gutter-sm min-w-0">
+                  <span class="font-body text-body-md text-on-surface-variant">حالة شهادة SSL</span>
+                  <span id="res-ssl" class="font-label text-label-sm text-tertiary-container break-words sm:text-left"></span>
+                </div>
+                <div class="pt-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-gutter-sm min-w-0">
+                  <span class="font-body text-body-md text-on-surface-variant">اكتشاف المواقع المزيفة</span>
+                  <span id="res-impersonation" class="font-label text-label-sm text-secondary break-words sm:text-left"></span>
+                </div>
+                <div class="pt-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-gutter-sm min-w-0">
+                  <span class="font-body text-body-md text-on-surface-variant">نسبة التشابه البصري والاسمي</span>
+                  <span id="res-similarity" class="font-label text-label-sm text-secondary tabular-nums sm:text-left"></span>
+                </div>
+              </div>
+            </div>
+            <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface-variant">
+              معلومة مهمة: وجود شهادة SSL أو علامة القفل معناها بس إن الاتصال مشفر، مش إن صاحب الموقع موثوق. النصابين بيستخدموا SSL مجاني عادي جداً.
+            </div>
+          </article>
+
+          <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md min-w-0">
+            <div class="flex flex-col gap-gutter-md">
+              <h3 class="font-headline text-headline-sm text-on-surface">تحليل محتوى الرسالة وأسباب التصنيف</h3>
+              <div>
+                <span class="font-label text-label-sm text-on-surface-variant block mb-gutter-xs">العبارات والمؤشرات المستخرجة:</span>
+                <div id="res-phrases" class="flex flex-wrap gap-gutter-xs"></div>
+              </div>
+              <div>
+                <span class="font-label text-label-sm text-on-surface-variant block mb-gutter-xs">ليه بومه صنّف المحتوى ده بالنتيجة دي؟</span>
+                <ul id="res-reasons" class="flex flex-col gap-gutter-xs font-body text-body-md text-on-surface-variant list-disc list-inside"></ul>
+              </div>
+            </div>
+            <div class="p-gutter-md rounded bg-surface-container-low border border-primary font-body text-body-md text-on-surface">
+              <strong class="text-primary">نصيحة بومه ليك:</strong> <span id="res-advice"></span>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/message-intelligence.js"></script>
+</body>
+</html>

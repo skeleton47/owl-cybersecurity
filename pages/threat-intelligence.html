@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>استخبارات التهديدات — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Filters -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-wrap items-center gap-gutter-md">
+        <input id="threat-search" type="search" placeholder="ابحث باسم العلامة التجارية أو نوع التهديد..." class="flex-1 min-w-[200px] w-full sm:w-auto rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+        <select id="threat-category" class="w-full sm:w-auto max-w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          <option value="all">كل التصنيفات</option>
+          <option value="phishing">تصيد إلكتروني (Phishing)</option>
+          <option value="voice">احتيال صوتي</option>
+        </select>
+        <select id="threat-timeframe" class="w-full sm:w-auto max-w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          <option value="30d">آخر 30 يوم</option>
+          <option value="7d">آخر 7 أيام</option>
+          <option value="90d">آخر 90 يوم</option>
+        </select>
+      </section>
+
+      <!-- 6 Main Stats -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+          <span class="font-label text-label-sm text-on-surface-variant">إجمالي التهديدات المكتشفة</span>
+          <p id="stat-total" class="font-mono text-headline-lg text-primary tabular-nums mt-gutter-xs">2,418</p>
+        </article>
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+          <span class="font-label text-label-sm text-on-surface-variant">عدد محاولات التصيد</span>
+          <p id="stat-phishing" class="font-mono text-headline-lg text-secondary tabular-nums mt-gutter-xs">1,890</p>
+        </article>
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+          <span class="font-label text-label-sm text-on-surface-variant">عدد حالات الاحتيال الصوتي</span>
+          <p id="stat-voice" class="font-mono text-headline-lg text-tertiary-container tabular-nums mt-gutter-xs">528</p>
+        </article>
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+          <span class="font-label text-label-sm text-on-surface-variant">أكتر العلامات التجارية استهدافاً</span>
+          <p id="stat-top-brands" class="font-headline text-headline-md text-on-surface mt-gutter-xs">InstaPay / Fawry / البنوك</p>
+        </article>
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
+          <span class="font-label text-label-sm text-on-surface-variant">أكتر أنواع الاحتيال انتشاراً</span>
+          <p id="stat-top-pattern" class="font-headline text-headline-md text-on-surface mt-gutter-xs">تحديث بيانات المحفظة</p>
+        </article>
+        <article class="owl-card bg-surface-container border border-secondary-container rounded-md p-gutter-lg">
+          <span class="font-label text-label-sm text-secondary">مستوى التهديدات الحالي</span>
+          <p id="stat-threat-level" class="font-headline text-headline-md text-secondary mt-gutter-xs">مرتفع — موجة SMS نشطة</p>
+        </article>
+      </section>
+
+      <!-- Analytics Grid -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-sm text-on-surface">أكتر العلامات التجارية تقليداً</h2>
+          <div id="threat-brands-list" class="flex flex-col gap-gutter-sm"></div>
+        </article>
+
+        <article class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 class="font-headline text-headline-sm text-on-surface">الكلمات المتكررة في الرسائل الاحتيالية</h2>
+          <div id="threat-keywords-list" class="flex flex-wrap gap-gutter-sm"></div>
+          <h3 class="font-headline text-headline-sm text-on-surface mt-gutter-sm">مؤشرات الاحتيال الصوتي</h3>
+          <p class="font-body text-body-md text-on-surface-variant">54% من التسجيلات المشبوهة بتجمع بين انتحال صفة خدمة العملاء وطلب تحويل سريع على محفظة إلكترونية.</p>
+        </article>
+      </section>
+
+      <!-- Active Campaigns Breakdown -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-sm text-on-surface">تفاصيل الحملات المرصودة</h2>
+        <div id="threat-campaigns-list" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/threat-intelligence.js"></script>
+</body>
+</html>

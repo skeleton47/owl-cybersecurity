@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>لوحة التحكم الرئيسية — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- KPI Row -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant">إجمالي عمليات الفحص</span>
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">radar</span>
+          </div>
+          <p id="kpi-total-scans" class="font-mono text-headline-lg text-on-surface tabular-nums">1,284</p>
+          <span class="font-body text-body-sm text-primary">+18% عن الشهر اللي فات</span>
+        </article>
+
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant">الرسائل المشبوهة</span>
+            <span class="material-symbols-outlined text-tertiary-container" aria-hidden="true">mark_email_unread</span>
+          </div>
+          <p id="kpi-suspicious-msgs" class="font-mono text-headline-lg text-tertiary-container tabular-nums">146</p>
+          <span class="font-body text-body-sm text-on-surface-variant">أغلبها تقليد InstaPay</span>
+        </article>
+
+        <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant">التسجيلات اللي اتحللت</span>
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">graphic_eq</span>
+          </div>
+          <p id="kpi-voice-scans" class="font-mono text-headline-lg text-on-surface tabular-nums">89</p>
+          <span class="font-body text-body-sm text-on-surface-variant">19 منها فيها ضغط مالي</span>
+        </article>
+
+        <article class="owl-card bg-surface-container border border-secondary-container rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between">
+            <span class="font-label text-label-sm text-secondary">التهديدات عالية الخطورة</span>
+            <span class="material-symbols-outlined text-secondary-container" aria-hidden="true">gpp_maybe</span>
+          </div>
+          <p id="kpi-high-risk" class="font-mono text-headline-lg text-secondary tabular-nums">34</p>
+          <span class="font-body text-body-sm text-on-surface-variant">تم حظرها وتنبيه المستخدمين</span>
+        </article>
+      </section>
+
+      <!-- Quick Actions -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+        <a href="./message-intelligence.html" class="owl-card owl-card-interactive bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">link</span>
+            <div>
+              <p class="font-headline text-headline-sm text-on-surface">افحص رسالة أو لينك</p>
+              <p class="font-body text-body-sm text-on-surface-variant">SMS، واتساب، أو رابط موقع</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">arrow_back</span>
+        </a>
+        <a href="./voice-intelligence.html" class="owl-card owl-card-interactive bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">mic</span>
+            <div>
+              <p class="font-headline text-headline-sm text-on-surface">حلل تسجيل صوتي</p>
+              <p class="font-body text-body-sm text-on-surface-variant">فويس نوت أو مكالمة مشبوهة</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">arrow_back</span>
+        </a>
+        <a href="./reports.html" class="owl-card owl-card-interactive bg-surface-container-low border border-outline-variant rounded-md p-gutter-md flex items-center justify-between">
+          <div class="flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-headline-md text-primary" aria-hidden="true">picture_as_pdf</span>
+            <div>
+              <p class="font-headline text-headline-sm text-on-surface">صدّر التقرير الأسبوعي</p>
+              <p class="font-body text-body-sm text-on-surface-variant">ملخص جاهز للإدارة</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">arrow_back</span>
+        </a>
+      </section>
+
+      <!-- Charts Row -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <article class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-headline text-headline-sm text-on-surface">ملخص النشاط الأمني الأسبوعي</h2>
+            <span class="font-label text-label-sm text-on-surface-variant">اضغط على أي يوم للتفاصيل</span>
+          </div>
+          <div id="weekly-bar-chart" class="grid grid-cols-7 gap-gutter-sm items-end h-48 pt-gutter-md border-b border-outline-variant pb-gutter-sm"></div>
+          <p id="weekly-chart-note" class="font-body text-body-sm text-on-surface-variant">يوم الاتنين سجل أعلى موجة محاولات تصيد باسم خدمة عملاء البنوك (234 فحص).</p>
+        </article>
+
+        <article class="lg:col-span-5 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+          <h2 class="font-headline text-headline-sm text-on-surface">توزيع مستويات الخطورة</h2>
+          <div class="flex flex-col gap-gutter-md">
+            <div>
+              <div class="flex justify-between font-body text-body-sm mb-gutter-xs">
+                <span>مفيش علامات احتيال واضحة</span>
+                <span id="risk-safe-pct" class="font-mono tabular-nums text-primary">64%</span>
+              </div>
+              <div class="w-full h-2.5 bg-surface-container-lowest rounded-full overflow-hidden">
+                <div id="risk-safe-bar" class="h-full bg-primary-container transition-all duration-300" style="width: 64%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between font-body text-body-sm mb-gutter-xs">
+                <span>محتاج تاخد بالك</span>
+                <span id="risk-warn-pct" class="font-mono tabular-nums text-tertiary-container">18%</span>
+              </div>
+              <div class="w-full h-2.5 bg-surface-container-lowest rounded-full overflow-hidden">
+                <div id="risk-warn-bar" class="h-full bg-tertiary-container transition-all duration-300" style="width: 18%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between font-body text-body-sm mb-gutter-xs">
+                <span>مشبوه</span>
+                <span id="risk-suspicious-pct" class="font-mono tabular-nums text-tertiary">11%</span>
+              </div>
+              <div class="w-full h-2.5 bg-surface-container-lowest rounded-full overflow-hidden">
+                <div id="risk-suspicious-bar" class="h-full bg-tertiary-container opacity-75 transition-all duration-300" style="width: 11%"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between font-body text-body-sm mb-gutter-xs">
+                <span>خطورة عالية</span>
+                <span id="risk-high-pct" class="font-mono tabular-nums text-secondary">7%</span>
+              </div>
+              <div class="w-full h-2.5 bg-surface-container-lowest rounded-full overflow-hidden">
+                <div id="risk-high-bar" class="h-full bg-secondary-container transition-all duration-300" style="width: 7%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant font-body text-body-sm text-on-surface-variant">
+            نصيحة بومه: ركز على مراجعة اللينكات المختصرة قبل ما تفتحها من الموبايل.
+          </div>
+        </article>
+      </section>
+
+      <!-- Recent Scans Table -->
+      <section class="bg-surface-container border border-outline-variant rounded-md overflow-hidden min-w-0 max-w-full">
+        <div class="p-gutter-lg border-b border-outline-variant flex items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-sm text-on-surface">آخر عمليات الفحص</h2>
+          <a href="./scan-history.html" class="font-label text-label-lg text-primary hover:underline">عرض السجل كله ←</a>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-container-high border-b border-outline-variant">
+              <tr>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">نوع الفحص</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">المحتوى</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">الوقت</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">مستوى الخطورة</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-recent-tbody" class="divide-y divide-outline-variant"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>سجل الفحوصات — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Search, Filter & Sort Bar -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-wrap items-center gap-gutter-md min-w-0">
+        <input id="history-search" type="search" placeholder="دور في السجل (مثال: InstaPay، فويس، بنك)..." class="flex-1 min-w-[180px] w-full sm:w-auto rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+        <select id="history-filter" class="w-full sm:w-auto max-w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          <option value="all">كل المستويات</option>
+          <option value="high">خطورة عالية</option>
+          <option value="warn">محتاج تاخد بالك</option>
+          <option value="safe">مفيش علامات احتيال واضحة</option>
+        </select>
+        <select id="history-sort" class="w-full sm:w-auto max-w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          <option value="newest">الأحدث الأول</option>
+          <option value="oldest">الأقدم الأول</option>
+          <option value="risk-desc">الأعلى خطورة</option>
+        </select>
+        <button id="history-clear-all" type="button" class="w-full sm:w-auto px-gutter-md py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-secondary font-label text-label-sm hover:border-secondary transition-colors">
+          مسح السجل كله
+        </button>
+      </section>
+
+      <!-- Table -->
+      <section class="bg-surface-container border border-outline-variant rounded-md overflow-hidden min-w-0 max-w-full">
+        <div class="w-full max-w-full overflow-x-auto">
+          <table class="w-full text-right border-collapse">
+            <thead class="bg-surface-container-high border-b border-outline-variant">
+              <tr>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">نوع الفحص</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">تاريخ الفحص</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">المحتوى أو وصفه</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">النتيجة</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-on-surface-variant">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-outline-variant"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" hidden class="p-gutter-xl text-center flex flex-col items-center gap-gutter-md">
+          <span class="material-symbols-outlined text-display-lg-mobile text-outline" aria-hidden="true">inbox</span>
+          <p class="font-headline text-headline-sm text-on-surface">مفيش عمليات فحص مطابقة دلوقتي. ابدأ فحص جديد أو رجّع بيانات العرض.</p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <a id="empty-new-scan-link" href="./message-intelligence.html" class="px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">ابدأ فحص جديد</a>
+            <button id="history-restore-demo" type="button" class="px-gutter-lg py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors">استرجاع بيانات العرض</button>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="p-gutter-md border-t border-outline-variant flex flex-wrap items-center justify-between gap-2 font-body text-body-sm text-on-surface-variant">
+          <span id="pagination-info">عرض 1 إلى 4</span>
+          <div id="pagination-controls" class="flex flex-wrap gap-gutter-xs"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/scan-history.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>تحليل التسجيلات الصوتية — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Sample Selector -->
+      <section class="flex flex-wrap items-center justify-between gap-2 bg-surface-container border border-outline-variant rounded-md px-gutter-md py-gutter-sm">
+        <span class="font-label text-label-sm text-on-surface-variant">عينات تجريبية سريعة:</span>
+        <div class="flex flex-wrap gap-gutter-xs">
+          <button type="button" data-voice-sample="scam_bank" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-secondary hover:border-secondary transition-colors">مكالمة خدمة عملاء بنك مزعومة</button>
+          <button type="button" data-voice-sample="scam_wallet" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-tertiary-container hover:border-tertiary-container transition-colors">فويس نوت تحويل طارئ</button>
+          <button type="button" data-voice-sample="safe_delivery" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-primary hover:border-primary transition-colors">مكالمة مندوب شحن آمن</button>
+        </div>
+      </section>
+
+      <!-- Upload & Player -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <article id="voice-dropzone" class="lg:col-span-5 bg-surface-container border-2 border-dashed border-outline-variant rounded-lg p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md transition-colors">
+          <span class="material-symbols-outlined text-display-lg-mobile text-primary" aria-hidden="true">audio_file</span>
+          <h2 class="font-headline text-headline-sm text-on-surface">اسحب التسجيل الصوتي هنا أو اختار ملف</h2>
+          <p class="font-body text-body-sm text-on-surface-variant">الصيغ المدعومة: MP3, WAV, M4A, OGG (حد أقصى 25MB)</p>
+          <input id="voice-file" type="file" accept="audio/*" class="text-body-sm text-on-surface-variant max-w-full cursor-pointer">
+        </article>
+
+        <article class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="min-w-0">
+              <h2 id="voice-file-name" class="font-headline text-headline-sm text-on-surface break-words">مكالمة_خدمة_عملاء_مزعومة.mp3</h2>
+              <p id="voice-file-meta" class="font-body text-body-sm text-on-surface-variant">00:42 • 1.4 MB • 16kHz Mono (عينة تجريبية)</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="voice-timer" dir="ltr" class="font-mono text-body-sm text-primary tabular-nums">00:00 / 00:42</span>
+              <button id="play-toggle" type="button" class="shrink-0 inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-surface-container-high border border-outline-variant text-primary font-label text-label-sm hover:border-primary transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                <span>تشغيل</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive Waveform Visualization -->
+          <div id="voice-waveform" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md flex items-end gap-1 h-24">
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 35%; animation-delay: 0ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 60%; animation-delay: 90ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 45%; animation-delay: 180ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-secondary-container rounded-full" style="height: 90%; animation-delay: 260ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-secondary-container rounded-full" style="height: 85%; animation-delay: 120ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 50%; animation-delay: 210ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-tertiary-container rounded-full" style="height: 75%; animation-delay: 60ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-tertiary-container rounded-full" style="height: 80%; animation-delay: 150ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 40%; animation-delay: 240ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-secondary-container rounded-full" style="height: 95%; animation-delay: 40ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 55%; animation-delay: 130ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 30%; animation-delay: 220ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-secondary-container rounded-full" style="height: 88%; animation-delay: 80ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 42%; animation-delay: 170ms;"></div>
+            <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 65%; animation-delay: 250ms;"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex flex-wrap gap-gutter-xs text-body-sm text-on-surface-variant">
+              <span class="voice-step px-gutter-sm py-gutter-xs rounded bg-surface-container-low">1. تجهيز الصوت</span>
+              <span class="voice-step px-gutter-sm py-gutter-xs rounded bg-surface-container-low">2. تفريغ مصري</span>
+              <span class="voice-step px-gutter-sm py-gutter-xs rounded bg-surface-container-low">3. نمط الاحتيال</span>
+              <span class="voice-step px-gutter-sm py-gutter-xs rounded bg-surface-container-low">4. مؤشرات Deepfake</span>
+            </div>
+            <button id="analyze-voice-btn" type="button" class="shrink-0 px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50">
+              حلل التسجيل دلوقتي
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Transcript + Indicators -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-headline text-headline-sm text-on-surface">النص المستخرج من التسجيل (مصري)</h3>
+            <span id="voice-status-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">نمط احتيال واضح</span>
+          </div>
+          <blockquote id="voice-transcript" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-body text-body-md text-on-surface leading-relaxed"></blockquote>
+          <div id="voice-indicators-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm"></div>
+        </article>
+
+        <!-- Deepfake vs Conversational Pattern Distinction -->
+        <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md min-w-0">
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-headline text-headline-sm text-on-surface">الفصل بين نمط الاحتيال والتزييف الصوتي (Deepfake)</h3>
+              <button id="ask-owl-about-voice" type="button" class="shrink-0 px-3 py-1 rounded bg-surface-container-high border border-cyber-blue/50 text-cyber-blue font-label text-label-sm hover:bg-cyber-blue/10 transition-colors">
+                اسأل بومة OWL
+              </button>
+            </div>
+            <div class="p-gutter-md rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-label text-label-lg text-on-surface">احتمالية التزييف الصوتي (نموذج تجريبي)</span>
+                <span id="voice-deepfake-score" class="font-label text-title-md text-tertiary-container tabular-nums">38% — غير حاسم</span>
+              </div>
+              <p id="voice-deepfake-note" class="font-body text-body-sm text-on-surface-variant"></p>
+            </div>
+            <div>
+              <h4 class="font-label text-label-lg text-on-surface mb-gutter-xs">تفسير مفصل وحدود النموذج:</h4>
+              <ul id="voice-limits-list" class="flex flex-col gap-gutter-xs font-body text-body-md text-on-surface-variant list-disc list-inside"></ul>
+            </div>
+          </div>
+          <div class="p-gutter-md rounded bg-surface-container-low border border-primary font-body text-body-md text-on-surface">
+            <strong class="text-primary">الخلاصة:</strong> <span id="voice-conclusion"></span>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/voice-intelligence.js"></script>
+</body>
+</html>

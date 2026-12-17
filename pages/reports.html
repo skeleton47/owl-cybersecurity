@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <title>التقارير الأمنية — بومه (OWL)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Rakkas&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="../styles/main.css">
+  <link rel="stylesheet" href="../styles/animations.css">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex owl-grid-bg">
+
+  <div id="app-sidebar-mount"></div>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <div id="app-header-mount"></div>
+
+    <main class="p-4 sm:p-gutter-lg max-w-7xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
+      <!-- Report Cards -->
+      <section id="reports-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"></section>
+
+      <!-- Document Preview -->
+      <section class="print-surface bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-gutter-md">
+          <div>
+            <span id="preview-doc-id" class="font-mono text-label-sm text-primary">DOC-ID: بومه-2026-W50</span>
+            <h2 id="preview-title" class="font-headline text-headline-md text-on-surface">معاينة الوثيقة الأمنية — مقارنة الفترات</h2>
+          </div>
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button id="preview-download-btn" type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:border-primary transition-colors">
+              تنزيل ملخص TXT
+            </button>
+            <button id="preview-print-btn" type="button" class="px-gutter-md py-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm hover:bg-primary transition-colors">
+              طباعة / حفظ PDF
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <div class="p-gutter-md rounded bg-surface-container border border-outline-variant">
+            <span id="preview-a-label" class="font-body text-body-sm text-on-surface-variant">نوفمبر 2026</span>
+            <p id="preview-a-value" class="font-mono text-headline-md text-on-surface tabular-nums">112 تهديد</p>
+          </div>
+          <div class="p-gutter-md rounded bg-surface-container border border-outline-variant">
+            <span id="preview-b-label" class="font-body text-body-sm text-on-surface-variant">ديسمبر 2026 (حتى الآن)</span>
+            <p id="preview-b-value" class="font-mono text-headline-md text-secondary tabular-nums">146 تهديد</p>
+          </div>
+          <div class="p-gutter-md rounded bg-surface-container border border-outline-variant">
+            <span id="preview-rate-label" class="font-body text-body-sm text-on-surface-variant">نسبة الاستجابة الوقائية</span>
+            <p id="preview-rate-value" class="font-mono text-headline-md text-primary tabular-nums">96.4%</p>
+          </div>
+        </div>
+        <div class="p-gutter-md rounded bg-surface-container border border-outline-variant">
+          <h3 class="font-headline text-label-lg text-on-surface mb-2">أهم الملاحظات والتوصيات التنفيذية:</h3>
+          <ul id="preview-highlights" class="list-disc list-inside flex flex-col gap-1.5 font-body text-body-md text-on-surface-variant"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="../scripts/pages/reports.js"></script>
+</body>
+</html>

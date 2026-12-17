@@ -1,0 +1,183 @@
+/* OWL (بومه) Unified Design System Stylesheet */
+:root {
+  color-scheme: dark;
+  --owl-primary: #6EFFCE;
+  --owl-primary-strong: #00E5B0;
+  --owl-blue: #38BDF8;
+  --owl-blue-deep: #0EA5E9;
+  --owl-secondary: #DF0368;
+  --owl-secondary-soft: #FFB1C2;
+  --owl-warning: #FFBF4E;
+  --owl-bg-lowest: #0C0E13;
+  --owl-bg-base: #111318;
+  --owl-surface-low: #1A1B21;
+  --owl-surface: #1E1F25;
+  --owl-surface-high: #282A2F;
+  --owl-outline: #3B4A43;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+body {
+  background-color: var(--owl-bg-lowest);
+  color: #E2E2E9;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Signature OWL Cyber Grid Backdrop */
+.owl-grid-bg {
+  background-image:
+    radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08), transparent 36%),
+    radial-gradient(circle at 85% 80%, rgba(110, 255, 206, 0.06), transparent 38%),
+    radial-gradient(rgba(110, 255, 206, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+}
+
+/* Signature Corner Bracket Card */
+.owl-bracket-card {
+  position: relative;
+  transition: border-color 180ms ease-out, transform 200ms cubic-bezier(0.2, 0, 0, 1), box-shadow 200ms ease-out;
+}
+
+.owl-bracket-card::before,
+.owl-bracket-card::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: var(--owl-primary);
+  pointer-events: none;
+  transition: width 180ms ease-out, height 180ms ease-out, border-color 180ms ease-out;
+}
+
+.owl-bracket-card::before {
+  top: -1px;
+  right: -1px;
+  border-top: 2px solid var(--owl-primary);
+  border-right: 2px solid var(--owl-primary);
+}
+
+.owl-bracket-card::after {
+  bottom: -1px;
+  left: -1px;
+  border-bottom: 2px solid var(--owl-primary);
+  border-left: 2px solid var(--owl-primary);
+}
+
+.owl-bracket-card:hover {
+  border-color: rgba(110, 255, 206, 0.45);
+  box-shadow: 0 12px 30px -12px rgba(0, 229, 176, 0.16);
+}
+
+.owl-bracket-card:hover::before,
+.owl-bracket-card:hover::after {
+  width: 20px;
+  height: 20px;
+}
+
+/* Consistent Elevated Cards */
+.owl-card {
+  transition: border-color 160ms ease-out, background-color 160ms ease-out, transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.owl-card-interactive:hover {
+  border-color: rgba(110, 255, 206, 0.55);
+  transform: translateY(-2px);
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--owl-bg-lowest);
+}
+::-webkit-scrollbar-thumb {
+  background: #2e3936;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #466058;
+}
+
+/* Dropzone active state */
+.owl-dropzone-active {
+  border-color: var(--owl-primary) !important;
+  background-color: rgba(110, 255, 206, 0.06) !important;
+}
+
+/* 3D Owl Stage & Assistant Layout */
+.owl-stage-shell {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.28) 0%, rgba(14, 165, 233, 0.12) 45%, rgba(12, 14, 19, 0.85) 85%);
+  box-shadow:
+    0 18px 42px -10px rgba(14, 165, 233, 0.42),
+    0 0 28px rgba(110, 255, 206, 0.16),
+    inset 0 1px 0 rgba(186, 230, 253, 0.25);
+  backdrop-filter: blur(10px);
+}
+
+.owl-stage-halo {
+  background: conic-gradient(
+    from 0deg,
+    rgba(56, 189, 248, 0.85),
+    rgba(110, 255, 206, 0.75),
+    rgba(14, 165, 233, 0.2),
+    rgba(56, 189, 248, 0.85)
+  );
+}
+
+/* Prevent floating 3D assistant dock from covering bottom-left controls when scrolled */
+main {
+  padding-bottom: 108px !important;
+}
+
+@media (max-width: 767px) {
+  main {
+    padding-bottom: 116px !important;
+  }
+}
+
+/* Print optimization for Security Reports */
+@media print {
+  aside,
+  header button,
+  #owl-ai-widget,
+  #owl-toast-container,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #111318 !important;
+    padding: 0 !important;
+  }
+  .print-surface {
+    background: #ffffff !important;
+    color: #111318 !important;
+    border-color: #cbd5e1 !important;
+  }
+}

@@ -1,0 +1,250 @@
+/**
+ * Message & URL Intelligence page controller.
+ */
+
+import { initAppShell } from '../../components/app-shell.js';
+import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { showToast } from '../../components/toast.js';
+import { analyzeMessage } from '../../services/message-analyzer.service.js';
+import { getRiskMeta, formatFileSize } from '../../utils/format.js';
+import { el } from '../../utils/dom.js';
+
+initAppShell({
+  activePage: 'message-intel',
+  pageTitle: 'بومه Message Intelligence — تحليل الرسائل والروابط',
+  pageSubtitle: 'ابعتلنا الرسالة أو اللينك اللي شاكك فيه، وإحنا هنفحصهولك بالتفصيل.',
+});
+initOwlAssistant({ pageId: 'message-intel' });
+
+const SAMPLES = {
+  phishing: {
+    msg: 'تنبيه عاجل من InstaPay: تم إيقاف محفظتك مؤقتاً. لتجنب الغلق النهائي حدث بياناتك خلال ساعة عبر الرابط: https://instapay-eg-verify.com/login',
+    url: 'https://instapay-eg-verify.com/login',
+  },
+  prize: {
+    msg: 'مبروك! كسبت 2500 جنيه كاش باك من فوري. ادخل رقم كارتك وكود OTP دلوقتي لاستلام الجائزة فوراً: http://fawry-cashback-eg.xyz/claim',
+    url: 'http://fawry-cashback-eg.xyz/claim',
+  },
+  safe: {
+    msg: 'تم تأكيد طلبك رقم 8492 بنجاح. تقدر تتابع حالة الشحنة من حسابك في التطبيق الرسمي.',
+    url: 'https://myfawry.com/orders',
+  },
+};
+
+const msgInput = document.getElementById('msg-input');
+const urlInput = document.getElementById('url-input');
+const fileInput = document.getElementById('file-upload');
+const dropzone = document.getElementById('msg-dropzone');
+const filePreview = document.getElementById('msg-file-preview');
+const analyzeBtn = document.getElementById('analyze-btn');
+const scanProgress = document.getElementById('scan-progress');
+const scanPercent = document.getElementById('scan-percent');
+const scanSteps = document.querySelectorAll('.scan-step');
+
+let uploadedFileInfo = null;
+let scanning = false;
+
+function applyResultToView(res) {
+  const risk = getRiskMeta(res.level);
+  const banner = document.getElementById('risk-banner');
+  const badge = document.getElementById('risk-badge');
+  const headline = document.getElementById('risk-headline');
+  const score = document.getElementById('risk-score');
+  const riskIcon = document.getElementById('risk-icon');
+
+  if (banner) {
+    banner.className = `bg-surface-container border-2 ${risk.borderClass} rounded-lg p-gutter-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-gutter-md owl-animate-enter`;
+  }
+  if (badge) {
+    badge.className = `px-gutter-md py-gutter-xs rounded-full font-label text-label-sm ${risk.badgeClass}`;
+    badge.textContent = risk.label;
+  }
+  if (riskIcon) {
+    riskIcon.textContent = risk.icon;
+    riskIcon.className = `material-symbols-outlined text-display-lg-mobile ${risk.textClass}`;
+  }
+  if (headline) headline.textContent = res.headline;
+  if (score) {
+    score.textContent = `${res.score}%`;
+    score.className = `font-mono text-headline-lg tabular-nums ${risk.textClass}`;
+  }
+
+  setText('res-domain', res.domain);
+  setText('res-ssl', res.sslStatus);
+  setText('res-impersonation', res.impersonation);
+  setText('res-similarity', res.similarity);
+
+  const phrasesWrap = document.getElementById('res-phrases');
+  if (phrasesWrap) {
+    phrasesWrap.innerHTML = '';
+    for (const phrase of res.phrases) {
+      const chipCls =
+        res.level === 'high'
+          ? 'px-gutter-sm py-gutter-xs rounded bg-secondary-container text-on-secondary-container font-label text-label-sm'
+          : res.level === 'warn'
+            ? 'px-gutter-sm py-gutter-xs rounded bg-tertiary-container text-on-tertiary-container font-label text-label-sm'
+            : 'px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-primary/50 text-primary font-label text-label-sm';
+      phrasesWrap.appendChild(el('span', { className: chipCls, text: phrase }));
+    }
+  }
+
+  const reasonsList = document.getElementById('res-reasons');
+  if (reasonsList) {
+    reasonsList.innerHTML = '';
+    for (const reason of res.reasons) {
+      reasonsList.appendChild(el('li', { text: reason }));
+    }
+  }
+
+  const adviceEl = document.getElementById('res-advice');
+  if (adviceEl) adviceEl.textContent = res.advice;
+}
+
+function setText(id, val) {
+  const node = document.getElementById(id);
+  if (node) node.textContent = val;
+}
+
+function handleFileSelection(file) {
+  if (!file) return;
+  const maxBytes = 10 * 1024 * 1024;
+  if (file.size > maxBytes) {
+    showToast('حجم الملف كبير شوية، الحد الأقصى 10MB.', 'error');
+    return;
+  }
+
+  const isText = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
+  uploadedFileInfo = {
+    name: file.name,
+    size: file.size,
+    typeLabel: isText ? 'ملف نصي TXT' : 'صورة سكرين شوت',
+  };
+
+  if (filePreview) {
+    filePreview.hidden = false;
+    filePreview.innerHTML = '';
+    filePreview.append(
+      el('span', { className: 'font-label text-label-sm text-primary truncate', text: `${file.name} (${formatFileSize(file.size)})` }),
+      el('button', {
+        type: 'button',
+        className: 'text-secondary font-label text-label-sm hover:underline shrink-0',
+        text: 'إزالة',
+        onClick: () => {
+          uploadedFileInfo = null;
+          if (fileInput) fileInput.value = '';
+          filePreview.hidden = true;
+        },
+      })
+    );
+  }
+
+  if (isText) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (msgInput && typeof reader.result === 'string') {
+        msgInput.value = reader.result.slice(0, 4000);
+        showToast('تم قراءة نص الملف وحطه في خانة الفحص.', 'success');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  } else {
+    showToast('تم إرفاق السكرين شوت. اضغط "حلل المحتوى" لتشغيل المحاكاة.', 'info');
+  }
+}
+
+function runAnalysis({ saveToHistory = true } = {}) {
+  if (scanning) return;
+  const text = (msgInput?.value || '').trim();
+  const url = (urlInput?.value || '').trim();
+
+  if (!text && !url && !uploadedFileInfo) {
+    showToast('اكتب نص الرسالة أو الصق اللينك الأول عشان نبدأ الفحص.', 'warning');
+    msgInput?.focus();
+    return;
+  }
+
+  scanning = true;
+  if (analyzeBtn) analyzeBtn.disabled = true;
+  if (scanProgress) scanProgress.hidden = false;
+
+  scanSteps.forEach((s) => {
+    s.className = 'scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant transition-colors';
+  });
+
+  let idx = 0;
+  const timer = setInterval(() => {
+    if (idx < scanSteps.length) {
+      scanSteps[idx].className = 'scan-step p-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm transition-colors';
+      if (scanPercent) scanPercent.textContent = `${(idx + 1) * 20}%`;
+      idx++;
+    } else {
+      clearInterval(timer);
+      setTimeout(() => {
+        if (scanProgress) scanProgress.hidden = true;
+        const result = analyzeMessage({ text, url, fileInfo: uploadedFileInfo, saveToHistory });
+        applyResultToView(result);
+        scanning = false;
+        if (analyzeBtn) analyzeBtn.disabled = false;
+        showToast('تم التحليل! النتيجة واتحفظت في سجل الفحوصات.', 'success');
+        window.owlAssistant?.notifyScanComplete({ level: result.level });
+      }, 200);
+    }
+  }, 210);
+}
+
+// Sample loaders
+document.querySelectorAll('[data-load-sample]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const sample = SAMPLES[btn.dataset.loadSample];
+    if (!sample) return;
+    if (msgInput) msgInput.value = sample.msg;
+    if (urlInput) urlInput.value = sample.url;
+    runAnalysis({ saveToHistory: false });
+  });
+});
+
+analyzeBtn?.addEventListener('click', () => runAnalysis({ saveToHistory: true }));
+
+document.getElementById('ask-owl-about-msg')?.addEventListener('click', () => {
+  window.owlAssistant?.open();
+});
+
+fileInput?.addEventListener('change', () => {
+  if (fileInput.files?.[0]) handleFileSelection(fileInput.files[0]);
+});
+
+if (dropzone) {
+  ['dragenter', 'dragover'].forEach((evt) => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.add('owl-dropzone-active');
+    });
+  });
+  ['dragleave', 'drop'].forEach((evt) => {
+    dropzone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('owl-dropzone-active');
+    });
+  });
+  dropzone.addEventListener('drop', (e) => {
+    const file = e.dataTransfer?.files?.[0];
+    if (file) handleFileSelection(file);
+  });
+}
+
+// Check query string ?q= from Homepage quick scan
+const queryText = new URLSearchParams(window.location.search).get('q');
+if (queryText && msgInput) {
+  msgInput.value = queryText;
+  if (urlInput) urlInput.value = '';
+  const initialRes = analyzeMessage({ text: queryText, saveToHistory: false });
+  applyResultToView(initialRes);
+} else {
+  // Initial preview without polluting history
+  const initialRes = analyzeMessage({
+    text: msgInput?.value || '',
+    url: urlInput?.value || '',
+    saveToHistory: false,
+  });
+  applyResultToView(initialRes);
+}
