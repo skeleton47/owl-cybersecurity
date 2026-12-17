@@ -1,7 +1,6 @@
 /**
  * Interactive 3D OWL (بومة) AI Assistant Widget.
- * Replaces placeholder 2D image with the actual Three.js GLB 3D Robotic Owl,
- * positioned on the left side with smooth procedural states and full Egyptian Arabic chat.
+ * Free-floating backgroundless 3D Robotic Owl on the bottom-left with a speech-bubble chat UI.
  */
 
 import { Owl3DScene } from '../animations/owl-3d-scene.js';
@@ -18,82 +17,68 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   let isBusy = false;
   let owlScene = null;
 
-  // Root container fixed on bottom-left (dir="ltr" ensures physical left placement of Owl stage + chat beside it)
+  // Root container fixed on bottom-left (dir="ltr" places free-floating 3D Owl on far left + speech bubble beside/above her)
   const widget = el('div', {
     id: 'owl-ai-widget',
     dir: 'ltr',
     className: 'fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-50 flex flex-col-reverse sm:flex-row items-start sm:items-end gap-3 pointer-events-none max-w-[calc(100vw-1.5rem)]',
   });
 
-  // --- 1. 3D Owl Stage Card (Always visible on the left side as launcher & living companion) ---
+  // --- 1. Free-Floating Backgroundless 3D Owl (No text, no box, no glow/halo) ---
   const owlTriggerBtn = el('button', {
     id: 'owl-ai-toggle',
     type: 'button',
     'aria-label': 'افتح مساعد بومة OWL الذكي ثلاثي الأبعاد',
     'aria-expanded': 'false',
     className:
-      'pointer-events-auto group relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl owl-stage-shell border border-cyber-blue/50 hover:border-primary transition-all duration-200 flex items-center justify-center overflow-visible focus:outline-none focus:ring-2 focus:ring-cyber-blue cursor-pointer shrink-0',
-  });
-
-  // Rotating subtle cyber-blue halo behind canvas
-  const haloBack = el('span', {
-    id: 'owl-halo-ring',
-    'aria-hidden': 'true',
-    className: 'owl-halo-ring owl-stage-halo absolute inset-0 rounded-2xl opacity-45 group-hover:opacity-85 blur-[2px] pointer-events-none transition-opacity',
-  });
-
-  const canvasMask = el('div', {
-    className: 'relative z-10 w-full h-full rounded-2xl overflow-hidden bg-surface-container-lowest/80 flex items-center justify-center',
+      'pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 bg-transparent border-0 p-0 shadow-none transition-transform duration-200 hover:scale-105 active:scale-95 flex items-center justify-center overflow-visible focus:outline-none focus-visible:ring-2 focus-visible:ring-cyber-blue/60 rounded-full cursor-pointer shrink-0',
   });
 
   const canvasHost = el('div', {
     id: 'owl-3d-canvas-host',
-    className: 'w-full h-full flex items-center justify-center',
+    className: 'w-full h-full flex items-center justify-center bg-transparent',
   });
 
-  // Initial lightweight loader shimmer while GLB streams lazily
-  const loadingIndicator = el('div', {
-    id: 'owl-3d-loading',
-    className: 'flex flex-col items-center justify-center gap-1 text-cyber-blue',
-  }, [
-    el('span', { className: 'material-symbols-outlined text-2xl animate-pulse', 'aria-hidden': 'true', text: 'visibility' }),
-    el('span', { className: 'font-mono text-[10px]', text: 'OWL 3D' }),
-  ]);
-  canvasHost.appendChild(loadingIndicator);
-  canvasMask.appendChild(canvasHost);
+  owlTriggerBtn.appendChild(canvasHost);
 
-  // Live state pill & greeting badge
-  const statusPill = el('span', {
-    id: 'owl-stage-badge',
-    dir: 'rtl',
-    className: 'absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full bg-surface-container-lowest border border-cyber-blue/70 text-cyber-blue font-label text-[11px] shadow-md whitespace-nowrap flex items-center gap-1',
-  }, [
-    el('span', { className: 'w-1.5 h-1.5 rounded-full bg-primary animate-pulse' }),
-    el('span', { text: 'اسأل بومة OWL' }),
-  ]);
-
-  owlTriggerBtn.append(haloBack, canvasMask, statusPill);
-
-  // --- 2. Modern Chat Panel Beside the 3D Owl ---
+  // --- 2. Speech-Bubble Chat Container Coming Out of the 3D Owl ---
   const modal = el('section', {
     id: 'owl-ai-modal',
     dir: 'rtl',
     hidden: true,
     'aria-label': 'مساعد بومة OWL الذكي',
     className:
-      'pointer-events-auto owl-animate-enter w-[calc(100vw-1.5rem)] sm:w-[390px] max-h-[64vh] sm:max-h-[540px] bg-surface-container border border-cyber-blue/60 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-200',
+      'relative pointer-events-auto owl-speech-bubble-enter w-[calc(100vw-1.5rem)] sm:w-[390px] sm:mb-7 overflow-visible transition-all duration-200',
+  });
+
+  const bubbleCard = el('div', {
+    id: 'owl-bubble-card',
+    className:
+      'w-full max-h-[62vh] sm:max-h-[530px] bg-surface-container border-2 border-cyber-blue/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden',
+  });
+
+  // Desktop speech-bubble pointer pointing left toward the 3D Owl's head
+  const tailDesktop = el('span', {
+    'aria-hidden': 'true',
+    className: 'hidden sm:block absolute -left-2.5 bottom-6 w-5 h-5 bg-surface-container-lowest border-b-2 border-l-2 border-cyber-blue/70 rotate-45 pointer-events-none',
+  });
+
+  // Mobile speech-bubble pointer pointing down toward the 3D Owl below
+  const tailMobile = el('span', {
+    'aria-hidden': 'true',
+    className: 'sm:hidden absolute -bottom-2.5 left-11 w-5 h-5 bg-surface-container-lowest border-b-2 border-r-2 border-cyber-blue/70 rotate-45 pointer-events-none',
   });
 
   const modalStatusText = el('span', {
     id: 'owl-ai-status-text',
     className: 'font-body text-body-sm text-cyber-blue',
-    text: 'متصلة دلوقتي (Demo)',
+    text: 'بتتكلم معاك دلوقتي (Demo)',
   });
 
   const maximizeBtn = el('button', {
     id: 'owl-ai-maximize',
     type: 'button',
-    title: 'تكبير أو تصغير النافذة',
+    title: 'تكبير أو تصغير الفقاعة',
     'aria-label': 'تكبير النافذة',
     className: 'p-1.5 rounded bg-surface-container-high text-on-surface-variant hover:text-primary transition-colors',
   }, [
@@ -113,11 +98,11 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   const minimizeBtn = el('button', {
     id: 'owl-ai-close',
     type: 'button',
-    title: 'تصغير الشات',
-    'aria-label': 'تصغير الشات',
+    title: 'إغلاق الشات',
+    'aria-label': 'إغلاق الشات',
     className: 'p-1.5 rounded bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors',
   }, [
-    el('span', { className: 'material-symbols-outlined text-[18px]', 'aria-hidden': 'true', text: 'remove' }),
+    el('span', { className: 'material-symbols-outlined text-[18px]', 'aria-hidden': 'true', text: 'close' }),
   ]);
 
   const modalHeader = el('div', {
@@ -125,12 +110,12 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   }, [
     el('div', { className: 'flex items-center gap-2.5 min-w-0' }, [
       el('div', {
-        className: 'w-9 h-9 rounded-xl bg-cyber-blue/15 border border-cyber-blue/50 flex items-center justify-center text-cyber-blue shrink-0',
+        className: 'w-8 h-8 rounded-full bg-surface-container-high border border-cyber-blue/50 flex items-center justify-center text-cyber-blue shrink-0',
       }, [
-        el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'shield_with_heart' }),
+        el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'chat_bubble' }),
       ]),
       el('div', { className: 'min-w-0' }, [
-        el('p', { className: 'font-headline text-label-lg text-on-surface leading-tight truncate', text: 'مساعد بومة OWL الذكي' }),
+        el('p', { className: 'font-headline text-label-lg text-on-surface leading-tight truncate', text: 'بومة OWL' }),
         modalStatusText,
       ]),
     ]),
@@ -155,7 +140,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   // Messages thread
   const messagesBox = el('div', {
     id: 'owl-ai-messages',
-    className: 'flex-1 p-3.5 flex flex-col gap-2.5 overflow-y-auto bg-surface min-h-[200px]',
+    className: 'flex-1 p-3.5 flex flex-col gap-2.5 overflow-y-auto bg-surface min-h-[190px]',
   });
 
   // Typing indicator row
@@ -197,8 +182,8 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     className: 'p-3 bg-surface-container-lowest border-t border-outline-variant flex items-center gap-2',
   }, [input, sendBtn]);
 
-  modal.append(modalHeader, chipsBar, messagesBox, form);
-  // In LTR row on bottom-left: Owl trigger sits on far left, Chat modal sits right beside it!
+  bubbleCard.append(modalHeader, chipsBar, messagesBox, form);
+  modal.append(bubbleCard, tailDesktop, tailMobile);
   widget.append(owlTriggerBtn, modal);
   document.body.appendChild(widget);
 
@@ -254,24 +239,17 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   function setOpenState(open) {
     isOpen = open;
     modal.hidden = !open;
-    statusPill.hidden = open;
     owlTriggerBtn.setAttribute('aria-expanded', String(open));
 
-    // Scale up 3D Owl stage cleanly beside chat on desktop when open
     if (open) {
-      if (isMaximized) {
-        owlTriggerBtn.classList.remove('w-20', 'h-20', 'sm:w-24', 'sm:h-24', 'sm:w-32', 'sm:h-32');
-        owlTriggerBtn.classList.add('w-20', 'h-20', 'sm:w-36', 'sm:h-36');
-      } else {
-        owlTriggerBtn.classList.remove('w-20', 'h-20', 'sm:w-24', 'sm:h-24', 'sm:w-36', 'sm:h-36');
-        owlTriggerBtn.classList.add('w-20', 'h-20', 'sm:w-32', 'sm:h-32');
-      }
+      owlTriggerBtn.classList.remove('w-28', 'h-28', 'sm:w-32', 'sm:h-32');
+      owlTriggerBtn.classList.add('w-24', 'h-24', 'sm:w-36', 'sm:h-36');
       owlScene?.setState('greeting');
       setTimeout(() => owlScene?.resize(), 50);
       setTimeout(() => input.focus(), 80);
     } else {
-      owlTriggerBtn.classList.remove('sm:w-32', 'sm:h-32', 'sm:w-36', 'sm:h-36');
-      owlTriggerBtn.classList.add('w-20', 'h-20', 'sm:w-24', 'sm:h-24');
+      owlTriggerBtn.classList.remove('w-24', 'h-24', 'sm:w-36', 'sm:h-36');
+      owlTriggerBtn.classList.add('w-28', 'h-28', 'sm:w-32', 'sm:h-32');
       setTimeout(() => owlScene?.resize(), 50);
     }
   }
@@ -280,17 +258,17 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     isMaximized = !isMaximized;
     const icon = maximizeBtn.querySelector('.material-symbols-outlined');
     if (isMaximized) {
-      modal.classList.remove('sm:w-[390px]', 'sm:max-h-[540px]');
-      modal.classList.add('sm:w-[520px]', 'max-h-[82vh]', 'sm:h-[600px]');
-      owlTriggerBtn.classList.remove('sm:w-32', 'sm:h-32');
-      owlTriggerBtn.classList.add('sm:w-36', 'sm:h-36');
+      modal.classList.remove('sm:w-[390px]');
+      modal.classList.add('sm:w-[520px]');
+      bubbleCard.classList.remove('sm:max-h-[530px]');
+      bubbleCard.classList.add('max-h-[78vh]', 'sm:h-[580px]');
       if (icon) icon.textContent = 'close_fullscreen';
       maximizeBtn.setAttribute('aria-label', 'تصغير النافذة');
     } else {
-      modal.classList.remove('sm:w-[520px]', 'max-h-[82vh]', 'sm:h-[600px]');
-      modal.classList.add('sm:w-[390px]', 'sm:max-h-[540px]');
-      owlTriggerBtn.classList.remove('sm:w-36', 'sm:h-36');
-      owlTriggerBtn.classList.add('sm:w-32', 'sm:h-32');
+      modal.classList.remove('sm:w-[520px]');
+      modal.classList.add('sm:w-[390px]');
+      bubbleCard.classList.remove('max-h-[78vh]', 'sm:h-[580px]');
+      bubbleCard.classList.add('sm:max-h-[530px]');
       if (icon) icon.textContent = 'open_in_full';
       maximizeBtn.setAttribute('aria-label', 'تكبير النافذة');
     }
@@ -306,13 +284,11 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     appendBubble('user', text);
     persistMessage('user', text);
 
-    // Move typing indicator to bottom & activate Thinking state
     typingRow.hidden = false;
     messagesBox.appendChild(typingRow);
     messagesBox.scrollTop = messagesBox.scrollHeight;
 
-    modalStatusText.textContent = 'بومة بتحلل كلامك...';
-    haloBack.classList.add('owl-halo-thinking');
+    modalStatusText.textContent = 'بومة بتفكر...';
     owlScene?.setState('thinking');
 
     try {
@@ -321,8 +297,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
       appendBubble('assistant', reply.text, reply.action || null);
       persistMessage('assistant', reply.text, reply.action || null);
 
-      haloBack.classList.remove('owl-halo-thinking');
-      modalStatusText.textContent = 'متصلة دلوقتي (Demo)';
+      modalStatusText.textContent = 'بتتكلم معاك دلوقتي (Demo)';
       owlScene?.setState('speaking');
       setTimeout(() => {
         if (isOpen && !isBusy) owlScene?.setState('idle');
@@ -385,7 +360,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
       canvasHost.innerHTML = '';
       const fallbackSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       fallbackSvg.setAttribute('viewBox', '0 0 80 80');
-      fallbackSvg.setAttribute('class', 'w-16 h-16 owl-pulse-glow');
+      fallbackSvg.setAttribute('class', 'w-20 h-20');
       fallbackSvg.innerHTML = `
         <circle cx="40" cy="40" r="34" fill="#0F244D" stroke="#38BDF8" stroke-width="2.5"/>
         <circle cx="29" cy="36" r="9" fill="#09152E" stroke="#6EFFCE" stroke-width="2"/>
@@ -406,11 +381,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     notifyScanComplete: (scan) => {
       owlScene?.triggerInteraction();
       if (scan?.level === 'high') {
-        statusPill.lastElementChild.textContent = 'خلي بالك! رصدنا خطر';
         owlScene?.setState('speaking');
-        setTimeout(() => {
-          statusPill.lastElementChild.textContent = 'اسأل بومة OWL';
-        }, 4500);
       }
     },
   };

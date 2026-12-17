@@ -104,9 +104,8 @@ export class Owl3DScene {
       renderer.setClearColor(0x000000, 0);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.toneMappingExposure = 1.15;
+      renderer.shadowMap.enabled = false;
 
       renderer.domElement.className = 'w-full h-full block pointer-events-none select-none';
       renderer.domElement.setAttribute('aria-hidden', 'true');
@@ -118,7 +117,7 @@ export class Owl3DScene {
       this.scene = scene;
 
       const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
-      camera.position.set(0, 0.06, 3.85);
+      camera.position.set(0, 0.04, 3.65);
       camera.lookAt(0, -0.02, 0);
       this.camera = camera;
 
@@ -129,56 +128,21 @@ export class Owl3DScene {
       this.pmrem = pmrem;
       this.envRT = envRT;
 
-      // Cyber-blue OWL studio lighting
-      const hemi = new THREE.HemisphereLight(0xbae6fd, 0x091224, 1.15);
+      // Clean natural studio lighting on the 3D owl with zero harsh background glow
+      const hemi = new THREE.HemisphereLight(0xf1f5f9, 0x1e293b, 1.35);
       scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xeef9ff, 2.25);
-      keyLight.position.set(2.2, 3.4, 3.8);
-      keyLight.castShadow = true;
-      keyLight.shadow.mapSize.set(512, 512);
-      keyLight.shadow.camera.near = 0.5;
-      keyLight.shadow.camera.far = 12;
-      keyLight.shadow.camera.left = -1.6;
-      keyLight.shadow.camera.right = 1.6;
-      keyLight.shadow.camera.top = 1.6;
-      keyLight.shadow.camera.bottom = -1.6;
-      keyLight.shadow.bias = -0.002;
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.0);
+      keyLight.position.set(2.2, 3.2, 3.8);
+      keyLight.castShadow = false;
       scene.add(keyLight);
 
-      const rimBlue = new THREE.DirectionalLight(0x38bdf8, 2.35);
-      rimBlue.position.set(-2.6, 1.8, -2.4);
-      scene.add(rimBlue);
+      const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.85);
+      fillLight.position.set(-2.4, 1.5, 2.2);
+      scene.add(fillLight);
 
-      const accentLight = new THREE.PointLight(0x38bdf8, 1.4, 6.5);
-      accentLight.position.set(0, 0.35, 1.55);
-      scene.add(accentLight);
-
-      // Soft transparent shadow catcher beneath the floating owl
-      const shadowPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(3.2, 3.2),
-        new THREE.ShadowMaterial({ opacity: 0.36 })
-      );
-      shadowPlane.rotation.x = -Math.PI / 2;
-      shadowPlane.position.y = -1.08;
-      shadowPlane.receiveShadow = true;
-      scene.add(shadowPlane);
-
-      // Ground holographic cyber ring matching OWL blue identity
-      const haloGroup = new THREE.Group();
-      haloGroup.position.set(0, -1.05, 0);
-      haloGroup.rotation.x = -Math.PI / 2;
-
-      const outerRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.76, 0.82, 48),
-        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.52, side: THREE.DoubleSide })
-      );
-      const innerRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.58, 0.62, 48, 1, 0, Math.PI * 1.45),
-        new THREE.MeshBasicMaterial({ color: 0x6effce, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
-      );
-      haloGroup.add(outerRing, innerRing);
-      scene.add(haloGroup);
+      const haloGroup = null;
+      const accentLight = null;
 
       // Owl pivot group
       const owlPivot = new THREE.Group();
@@ -225,8 +189,8 @@ export class Owl3DScene {
 
       root.traverse((obj) => {
         if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
+          obj.castShadow = false;
+          obj.receiveShadow = false;
           if (obj.material) {
             obj.material.envMapIntensity = 0.78;
           }
