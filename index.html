@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <title>بومه (OWL) — عينك اللي بتشوف الخطر قبل ما تقع فيه</title>
+  <style>html{background:#0C0E13;color:#E8E8ED;color-scheme:dark}html.owl-initializing body{opacity:0}body{transition:opacity .2s cubic-bezier(.22,1,.36,1)}</style>
+  <script>document.documentElement.classList.add('owl-initializing');window.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>document.documentElement.classList.remove('owl-initializing')),{once:true});setTimeout(()=>document.documentElement.classList.remove('owl-initializing'),400);</script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="./config/tailwind.config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
@@ -76,6 +78,20 @@
           <span>افحص دلوقتي</span>
         </button>
       </form>
+
+      <!-- 1-Click Quick Example Chips -->
+      <div class="flex flex-wrap items-center justify-center gap-gutter-xs text-body-sm" aria-label="أمثلة سريعة للفحص">
+        <span class="text-on-surface-variant font-label text-label-sm">جرّب مثال سريع:</span>
+        <button type="button" data-quick-example="phishing" class="px-gutter-sm py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface hover:border-primary hover:text-primary transition-colors font-label text-label-sm">
+          رابط InstaPay مزيف
+        </button>
+        <button type="button" data-quick-example="prize" class="px-gutter-sm py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface hover:border-primary hover:text-primary transition-colors font-label text-label-sm">
+          فوز بجائزة فوري
+        </button>
+        <button type="button" data-quick-example="safe" class="px-gutter-sm py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface hover:border-primary hover:text-primary transition-colors font-label text-label-sm">
+          شحنة آمنة
+        </button>
+      </div>
 
       <div id="quick-scan-result" hidden class="w-full max-w-2xl p-gutter-md rounded-md bg-surface-container border border-secondary text-body-md text-on-surface flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md text-right">
         <div class="flex flex-col gap-1.5">

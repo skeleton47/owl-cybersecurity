@@ -5,33 +5,47 @@
 import { APP_CONFIG } from '../../config/app.config.js';
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { openModal } from '../../components/modal.js';
 import { showToast } from '../../components/toast.js';
 import { storageService } from '../../services/storage.service.js';
 import { el } from '../../utils/dom.js';
+import { exportCsv } from '../../utils/export.js';
 import { formatDateTimeExact, getRiskMeta } from '../../utils/format.js';
 
-initAppShell({
-  activePage: 'scan-history',
-  pageTitle: 'سجل الفحوصات',
-  pageSubtitle: 'كل عمليات الفحص السابقة — تقدر تبحث، تفلتر، ترتب، أو تمسح أي سجل.',
-});
-initOwlAssistant({ pageId: 'scan-history' });
-
-const searchEl = document.getElementById('history-search');
-const filterEl = document.getElementById('history-filter');
-const sortEl = document.getElementById('history-sort');
-const clearAllBtn = document.getElementById('history-clear-all');
-const restoreBtn = document.getElementById('history-restore-demo');
-const tbody = document.getElementById('history-tbody');
-const emptyState = document.getElementById('empty-state');
-const paginationInfo = document.getElementById('pagination-info');
-const paginationControls = document.getElementById('pagination-controls');
-
 const PAGE_SIZE = 4;
-let currentPage = 1;
 
-function getFilteredSortedScans() {
+export function mountPage() {
+  const exportBtn = el('button', {
+    id: 'history-export-csv',
+    type: 'button',
+    className: 'px-gutter-md py-gutter-sm rounded bg-surface-container-high border border-outline-variant font-label text-label-lg text-primary hover:border-primary transition-colors flex items-center gap-1.5',
+  }, [
+    el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'download' }),
+    el('span', { text: 'تصدير CSV' }),
+  ]);
+
+  initAppShell({
+    activePage: 'scan-history',
+    pageTitle: 'سجل الفحوصات',
+    pageSubtitle: 'كل عمليات الفحص السابقة — تقدر تبحث، تفلتر، ترتب، أو تمسح أي سجل.',
+    headerExtra: exportBtn,
+  });
+  initOwlAssistant({ pageId: 'scan-history' });
+
+  const searchEl = document.getElementById('history-search');
+  const filterEl = document.getElementById('history-filter');
+  const sortEl = document.getElementById('history-sort');
+  const clearAllBtn = document.getElementById('history-clear-all');
+  const restoreBtn = document.getElementById('history-restore-demo');
+  const tbody = document.getElementById('history-tbody');
+  const emptyState = document.getElementById('empty-state');
+  const paginationInfo = document.getElementById('pagination-info');
+  const paginationControls = document.getElementById('pagination-controls');
+
+  let currentPage = 1;
+
+  function getFilteredSortedScans() {
   const { scans } = storageService.getState();
   const q = (searchEl?.value || '').trim().toLowerCase();
   const level = filterEl?.value || 'all';
@@ -234,8 +248,38 @@ restoreBtn?.addEventListener('click', () => {
   showToast('تم استرجاع بيانات العرض التجريبية بنجاح.', 'success');
 });
 
-const emptyNewScan = document.getElementById('empty-new-scan-link');
-if (emptyNewScan) emptyNewScan.href = APP_CONFIG.routes.messageIntel;
+  const emptyNewScan = document.getElementById('empty-new-scan-link');
+  if (emptyNewScan) emptyNewScan.href = APP_CONFIG.routes.messageIntel;
 
-renderTable();
-window.addEventListener('owl:state-changed', renderTable);
+  exportBtn.addEventListener('click', () => {
+    const items = getFilteredSortedScans();
+    if (!items.length) {
+      showToast('مفيش سجلات حالياً للتصدير — غيّر الفلتر أو اعمل فحص جديد.', 'warning');
+      return;
+    }
+    const rows = items.map((s) => [
+      s.typeLabel,
+      formatDateTimeExact(s.createdAt),
+      s.target,
+      getRiskMeta(s.level).label,
+      `${s.score ?? 0}%`,
+      s.explanation || '',
+    ]);
+    exportCsv(
+      rows,
+      ['النوع', 'التوقيت', 'المحتوى المفحوص', 'الحالة', 'نسبة الخطورة', 'الشرح'],
+      'owl-scan-history.csv'
+    );
+    showToast('تم تحميل ملف CSV لسجل الفحوصات بنجاح.', 'success');
+  });
+
+  renderTable();
+  window.addEventListener('owl:state-changed', renderTable);
+  registerPageCleanup(() => {
+    window.removeEventListener('owl:state-changed', renderTable);
+  });
+}
+
+if (!window.__owlSkipAutoMount) {
+  mountPage();
+}

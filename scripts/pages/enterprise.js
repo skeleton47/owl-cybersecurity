@@ -4,18 +4,12 @@
 
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { openModal } from '../../components/modal.js';
 import { showToast } from '../../components/toast.js';
 import { storageService } from '../../services/storage.service.js';
 import { el } from '../../utils/dom.js';
 import { validateEmail, validateFullName } from '../../utils/validation.js';
-
-initAppShell({
-  activePage: 'enterprise',
-  pageTitle: 'بوابة المؤسسات — شركة النيل للتقنية المالية',
-  pageSubtitle: 'مراقبة التهديدات المجمعة وإدارة الفريق مع حماية خصوصية الموظفين',
-});
-initOwlAssistant({ pageId: 'enterprise' });
 
 const DEPARTMENTS = [
   {
@@ -106,79 +100,93 @@ function renderTeam() {
   }
 }
 
-document.getElementById('invite-member-btn')?.addEventListener('click', () => {
-  const nameInput = el('input', {
-    type: 'text',
-    placeholder: 'مثال: ندى سامي',
-    className: 'rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-2 font-body text-body-md',
+export function mountPage() {
+  initAppShell({
+    activePage: 'enterprise',
+    pageTitle: 'بوابة المؤسسات — شركة النيل للتقنية المالية',
+    pageSubtitle: 'مراقبة التهديدات المجمعة وإدارة الفريق مع حماية خصوصية الموظفين',
   });
-  const emailInput = el('input', {
-    type: 'email',
-    placeholder: 'nada@nilefintech.eg',
-    className: 'rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-2 font-mono text-mono-md',
-  });
-  const roleSelect = el('select', {
-    className: 'rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-2 font-body text-body-md',
-  }, [
-    el('option', { value: 'محلل تهديدات (SOC Analyst)|عرض التقارير', text: 'محلل تهديدات (SOC Analyst) — عرض التقارير' }),
-    el('option', { value: 'مسؤول التوعية الأمنية|إحصائيات مجمعة', text: 'مسؤول التوعية الأمنية — إحصائيات مجمعة' }),
-    el('option', { value: 'مدير أمن معلومات|صلاحية كاملة', text: 'مدير أمن معلومات — صلاحية كاملة' }),
-  ]);
+  initOwlAssistant({ pageId: 'enterprise' });
 
-  const formContent = el('div', { className: 'flex flex-col gap-3' }, [
-    el('label', { className: 'flex flex-col gap-1' }, [
-      el('span', { className: 'font-label text-label-sm text-on-surface', text: 'اسم العضو' }),
-      nameInput,
-    ]),
-    el('label', { className: 'flex flex-col gap-1' }, [
-      el('span', { className: 'font-label text-label-sm text-on-surface', text: 'البريد المؤسسي' }),
-      emailInput,
-    ]),
-    el('label', { className: 'flex flex-col gap-1' }, [
-      el('span', { className: 'font-label text-label-sm text-on-surface', text: 'الدور والصلاحية' }),
-      roleSelect,
-    ]),
-  ]);
+  document.getElementById('invite-member-btn')?.addEventListener('click', () => {
+    const nameInput = el('input', {
+      type: 'text',
+      placeholder: 'مثال: ندى سامي',
+      className: 'rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-2 font-body text-body-md',
+    });
+    const emailInput = el('input', {
+      type: 'email',
+      placeholder: 'nada@nilefintech.eg',
+      className: 'rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-2 font-mono text-mono-md',
+    });
+    const roleSelect = el('select', {
+      className: 'rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-3 py-2 font-body text-body-md',
+    }, [
+      el('option', { value: 'محلل تهديدات (SOC Analyst)|عرض التقارير', text: 'محلل تهديدات (SOC Analyst) — عرض التقارير' }),
+      el('option', { value: 'مسؤول التوعية الأمنية|إحصائيات مجمعة', text: 'مسؤول التوعية الأمنية — إحصائيات مجمعة' }),
+      el('option', { value: 'مدير أمن معلومات|صلاحية كاملة', text: 'مدير أمن معلومات — صلاحية كاملة' }),
+    ]);
 
-  openModal({
-    title: 'دعوة عضو جديد للفريق',
-    content: formContent,
-    footerActions: [
-      { label: 'إلغاء', variant: 'secondary' },
-      {
-        label: 'ابعت الدعوة وأضف العضو',
-        variant: 'primary',
-        onClick: (close) => {
-          const nameErr = validateFullName(nameInput.value);
-          if (nameErr) {
-            showToast(nameErr, 'error');
-            return;
-          }
-          const emailErr = validateEmail(emailInput.value);
-          if (emailErr) {
-            showToast(emailErr, 'error');
-            return;
-          }
-          const [role, permission] = roleSelect.value.split('|');
-          storageService.update((draft) => {
-            draft.teamMembers.push({
-              id: `tm-${Date.now()}`,
-              name: nameInput.value.trim(),
-              email: emailInput.value.trim(),
-              role,
-              permission,
-              permissionTone: permission === 'صلاحية كاملة' ? 'primary' : 'muted',
+    const formContent = el('div', { className: 'flex flex-col gap-3' }, [
+      el('label', { className: 'flex flex-col gap-1' }, [
+        el('span', { className: 'font-label text-label-sm text-on-surface', text: 'اسم العضو' }),
+        nameInput,
+      ]),
+      el('label', { className: 'flex flex-col gap-1' }, [
+        el('span', { className: 'font-label text-label-sm text-on-surface', text: 'البريد المؤسسي' }),
+        emailInput,
+      ]),
+      el('label', { className: 'flex flex-col gap-1' }, [
+        el('span', { className: 'font-label text-label-sm text-on-surface', text: 'الدور والصلاحية' }),
+        roleSelect,
+      ]),
+    ]);
+
+    openModal({
+      title: 'دعوة عضو جديد للفريق',
+      content: formContent,
+      footerActions: [
+        { label: 'إلغاء', variant: 'secondary' },
+        {
+          label: 'ابعت الدعوة وأضف العضو',
+          variant: 'primary',
+          onClick: (close) => {
+            const nameErr = validateFullName(nameInput.value);
+            if (nameErr) {
+              showToast(nameErr, 'error');
+              return;
+            }
+            const emailErr = validateEmail(emailInput.value);
+            if (emailErr) {
+              showToast(emailErr, 'error');
+              return;
+            }
+            const [role, permission] = roleSelect.value.split('|');
+            storageService.update((draft) => {
+              draft.teamMembers.push({
+                id: `tm-${Date.now()}`,
+                name: nameInput.value.trim(),
+                email: emailInput.value.trim(),
+                role,
+                permission,
+                permissionTone: permission === 'صلاحية كاملة' ? 'primary' : 'muted',
+              });
+              return draft;
             });
-            return draft;
-          });
-          close();
-          renderTeam();
-          showToast(`تمت إضافة ${nameInput.value.trim()} للفريق بنجاح (وضع تجريبي).`, 'success');
+            close();
+            renderTeam();
+            showToast(`تمت إضافة ${nameInput.value.trim()} للفريق بنجاح (وضع تجريبي).`, 'success');
+          },
         },
-      },
-    ],
+      ],
+    });
   });
-});
 
-renderDepartments();
-renderTeam();
+  renderDepartments();
+  renderTeam();
+  registerPageCleanup(() => {});
+}
+
+if (!window.__owlSkipAutoMount) {
+  mountPage();
+}

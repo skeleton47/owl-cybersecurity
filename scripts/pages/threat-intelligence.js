@@ -4,40 +4,42 @@
 
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
 import { queryThreatIntel } from '../../services/threat-intel.service.js';
 import { el } from '../../utils/dom.js';
 import { exportCsv } from '../../utils/export.js';
 
-const exportBtn = el('button', {
-  id: 'export-csv-btn',
-  type: 'button',
-  className: 'px-gutter-md py-gutter-sm rounded bg-surface-container-high border border-outline-variant font-label text-label-lg text-primary hover:border-primary transition-colors flex items-center gap-1.5',
-}, [
-  el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'download' }),
-  el('span', { text: 'تصدير CSV' }),
-]);
+export function mountPage() {
+  const exportBtn = el('button', {
+    id: 'export-csv-btn',
+    type: 'button',
+    className: 'px-gutter-md py-gutter-sm rounded bg-surface-container-high border border-outline-variant font-label text-label-lg text-primary hover:border-primary transition-colors flex items-center gap-1.5',
+  }, [
+    el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'download' }),
+    el('span', { text: 'تصدير CSV' }),
+  ]);
 
-initAppShell({
-  activePage: 'threat-intel',
-  pageTitle: 'بومه Threat Intelligence — استخبارات التهديدات',
-  pageSubtitle: 'تحليلات متقدمة لحملات التصيد والاحتيال الصوتي (بيانات عرض تجريبية)',
-  headerExtra: exportBtn,
-});
-initOwlAssistant({ pageId: 'threat-intel' });
-
-const searchEl = document.getElementById('threat-search');
-const catEl = document.getElementById('threat-category');
-const tfEl = document.getElementById('threat-timeframe');
-
-let currentResult = null;
-
-function renderThreatIntel() {
-  currentResult = queryThreatIntel({
-    search: searchEl?.value || '',
-    category: catEl?.value || 'all',
-    timeframe: tfEl?.value || '30d',
+  initAppShell({
+    activePage: 'threat-intel',
+    pageTitle: 'بومه Threat Intelligence — استخبارات التهديدات',
+    pageSubtitle: 'تحليلات متقدمة لحملات التصيد والاحتيال الصوتي (بيانات عرض تجريبية)',
+    headerExtra: exportBtn,
   });
+  initOwlAssistant({ pageId: 'threat-intel' });
+
+  const searchEl = document.getElementById('threat-search');
+  const catEl = document.getElementById('threat-category');
+  const tfEl = document.getElementById('threat-timeframe');
+
+  let currentResult = null;
+
+  function renderThreatIntel() {
+    currentResult = queryThreatIntel({
+      search: searchEl?.value || '',
+      category: catEl?.value || 'all',
+      timeframe: tfEl?.value || '30d',
+    });
 
   const { stats, brandBreakdown, keywords, campaigns } = currentResult;
 
@@ -116,27 +118,33 @@ function renderThreatIntel() {
   }
 }
 
-function setText(id, val) {
-  const node = document.getElementById(id);
-  if (node) node.textContent = val;
+  function setText(id, val) {
+    const node = document.getElementById(id);
+    if (node) node.textContent = val;
+  }
+
+  searchEl?.addEventListener('input', renderThreatIntel);
+  catEl?.addEventListener('change', renderThreatIntel);
+  tfEl?.addEventListener('change', renderThreatIntel);
+
+  exportBtn.addEventListener('click', () => {
+    const rows = (currentResult?.campaigns || []).map((c) => [c.brand, c.typeLabel, c.pattern, c.count, c.summary]);
+    if (!rows.length) {
+      showToast('مفيش بيانات حالياً للتصدير — غيّر الفلتر الأول.', 'warning');
+      return;
+    }
+    exportCsv(
+      rows,
+      ['العلامة التجارية', 'التصنيف', 'نمط الاحتيال', 'عدد البلاغات', 'الملخص'],
+      'owl-threat-intelligence-demo.csv'
+    );
+    showToast('تم تحميل ملف CSV لاستخبارات التهديدات بنجاح.', 'success');
+  });
+
+  renderThreatIntel();
+  registerPageCleanup(() => {});
 }
 
-searchEl?.addEventListener('input', renderThreatIntel);
-catEl?.addEventListener('change', renderThreatIntel);
-tfEl?.addEventListener('change', renderThreatIntel);
-
-exportBtn.addEventListener('click', () => {
-  const rows = (currentResult?.campaigns || []).map((c) => [c.brand, c.typeLabel, c.pattern, c.count, c.summary]);
-  if (!rows.length) {
-    showToast('مفيش بيانات حالياً للتصدير — غيّر الفلتر الأول.', 'warning');
-    return;
-  }
-  exportCsv(
-    rows,
-    ['العلامة التجارية', 'التصنيف', 'نمط الاحتيال', 'عدد البلاغات', 'الملخص'],
-    'owl-threat-intelligence-demo.csv'
-  );
-  showToast('تم تحميل ملف CSV لاستخبارات التهديدات بنجاح.', 'success');
-});
-
-renderThreatIntel();
+if (!window.__owlSkipAutoMount) {
+  mountPage();
+}

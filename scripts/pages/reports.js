@@ -4,22 +4,25 @@
 
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
 import { REPORTS_CATALOG } from '../../services/reports.service.js';
 import { el } from '../../utils/dom.js';
 import { copyText, downloadBlob } from '../../utils/export.js';
 
-initAppShell({
-  activePage: 'reports',
-  pageTitle: 'التقارير الأمنية',
-  pageSubtitle: 'وثائق أمنية جاهزة للمعاينة، الطباعة، التصدير، والمشاركة (عرض تجريبي)',
-});
-initOwlAssistant({ pageId: 'reports' });
+export function mountPage() {
+  initAppShell({
+    activePage: 'reports',
+    pageTitle: 'التقارير الأمنية',
+    pageSubtitle: 'وثائق أمنية جاهزة للمعاينة، الطباعة، التصدير، والمشاركة (عرض تجريبي)',
+  });
+  initOwlAssistant({ pageId: 'reports' });
 
-const cardsGrid = document.getElementById('reports-grid');
-let selectedReport = REPORTS_CATALOG[0];
+  const cardsGrid = document.getElementById('reports-grid');
+  let selectedReport = REPORTS_CATALOG[0];
+  let printTimer = null;
 
-function renderCards() {
+  function renderCards() {
   if (!cardsGrid) return;
   cardsGrid.innerHTML = '';
 
@@ -96,45 +99,55 @@ function setText(id, val) {
   if (node) node.textContent = val;
 }
 
-function exportReportPrintable(report) {
-  showToast(`تم تجهيز التقرير (${report.docId}) للطباعة أو الحفظ بصيغة PDF.`, 'info');
-  setTimeout(() => window.print(), 250);
-}
-
-async function shareReport(report) {
-  const summary =
-    `تقرير منصة بومه (OWL) الأمني — ${report.title}\n` +
-    `رقم الوثيقة: ${report.docId}\n` +
-    `${report.description}\n` +
-    `رابط المعاينة: ${window.location.href.split('#')[0]}#${report.id}`;
-  try {
-    await copyText(summary);
-    showToast('تم نسخ ملخص التقرير ورابط المشاركة بنجاح!', 'success');
-  } catch {
-    showToast('تعذر النسخ التلقائي — تقدر تطبع التقرير أو تحمله.', 'warning');
+  function exportReportPrintable(report) {
+    showToast(`تم تجهيز التقرير (${report.docId}) للطباعة أو الحفظ بصيغة PDF.`, 'info');
+    if (printTimer) clearTimeout(printTimer);
+    printTimer = setTimeout(() => window.print(), 250);
   }
+
+  async function shareReport(report) {
+    const summary =
+      `تقرير منصة بومه (OWL) الأمني — ${report.title}\n` +
+      `رقم الوثيقة: ${report.docId}\n` +
+      `${report.description}\n` +
+      `رابط المعاينة: ${window.location.href.split('#')[0]}#${report.id}`;
+    try {
+      await copyText(summary);
+      showToast('تم نسخ ملخص التقرير ورابط المشاركة بنجاح!', 'success');
+    } catch {
+      showToast('تعذر النسخ التلقائي — تقدر تطبع التقرير أو تحمله.', 'warning');
+    }
+  }
+
+  document.getElementById('preview-print-btn')?.addEventListener('click', () => exportReportPrintable(selectedReport));
+  document.getElementById('preview-download-btn')?.addEventListener('click', () => {
+    const r = selectedReport;
+    const text = [
+      `منصة بومه (OWL) للأمن السيبراني — وثيقة رسمية (عرض تجريبي)`,
+      `DOC-ID: ${r.docId}`,
+      `العنوان: ${r.title}`,
+      `الوصف: ${r.description}`,
+      ``,
+      `المؤشرات:`,
+      `- ${r.periodA.label}: ${r.periodA.value}`,
+      `- ${r.periodB.label}: ${r.periodB.value}`,
+      `- ${r.responseRate.label}: ${r.responseRate.value}`,
+      ``,
+      `أهم النقاط:`,
+      ...r.highlights.map((h, i) => `${i + 1}. ${h}`),
+    ].join('\n');
+    downloadBlob(text, `${r.id}-summary.txt`, 'text/plain;charset=utf-8');
+    showToast('تم تنزيل نسخة نصية من التقرير.', 'success');
+  });
+
+  renderCards();
+  renderPreview();
+
+  registerPageCleanup(() => {
+    if (printTimer) clearTimeout(printTimer);
+  });
 }
 
-document.getElementById('preview-print-btn')?.addEventListener('click', () => exportReportPrintable(selectedReport));
-document.getElementById('preview-download-btn')?.addEventListener('click', () => {
-  const r = selectedReport;
-  const text = [
-    `منصة بومه (OWL) للأمن السيبراني — وثيقة رسمية (عرض تجريبي)`,
-    `DOC-ID: ${r.docId}`,
-    `العنوان: ${r.title}`,
-    `الوصف: ${r.description}`,
-    ``,
-    `المؤشرات:`,
-    `- ${r.periodA.label}: ${r.periodA.value}`,
-    `- ${r.periodB.label}: ${r.periodB.value}`,
-    `- ${r.responseRate.label}: ${r.responseRate.value}`,
-    ``,
-    `أهم النقاط:`,
-    ...r.highlights.map((h, i) => `${i + 1}. ${h}`),
-  ].join('\n');
-  downloadBlob(text, `${r.id}-summary.txt`, 'text/plain;charset=utf-8');
-  showToast('تم تنزيل نسخة نصية من التقرير.', 'success');
-});
-
-renderCards();
-renderPreview();
+if (!window.__owlSkipAutoMount) {
+  mountPage();
+}

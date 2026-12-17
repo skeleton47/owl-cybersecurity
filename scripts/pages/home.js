@@ -20,6 +20,24 @@ const quickBadge = document.getElementById('quick-scan-badge');
 const quickLink = document.getElementById('quick-scan-link');
 
 if (quickForm && quickInput && quickResult && quickMsg) {
+  const QUICK_EXAMPLES = {
+    phishing: 'تنبيه عاجل من InstaPay: تم إيقاف محفظتك مؤقتاً. حدث بياناتك فوراً عبر https://instapay-eg-verify.com/login',
+    prize: 'مبروك! كسبت 2500 جنيه كاش باك من فوري. ادخل رقم كارتك وكود OTP دلوقتي على http://fawry-cashback-eg.xyz/claim',
+    safe: 'تم تأكيد طلبك رقم 8492 بنجاح. تقدر تتابع حالة الشحنة من حسابك في التطبيق الرسمي https://myfawry.com/orders',
+  };
+
+  const exampleButtons = document.querySelectorAll('[data-quick-example]');
+  exampleButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sample = QUICK_EXAMPLES[btn.dataset.quickExample];
+      if (!sample) return;
+      exampleButtons.forEach((b) => b.classList.remove('border-primary', 'bg-primary/10', 'text-primary'));
+      btn.classList.add('border-primary', 'bg-primary/10', 'text-primary');
+      quickInput.value = sample;
+      quickForm.requestSubmit();
+    });
+  });
+
   quickForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const val = quickInput.value.trim();

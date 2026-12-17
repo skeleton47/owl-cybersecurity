@@ -4,17 +4,11 @@
 
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
 import { analyzeMessage } from '../../services/message-analyzer.service.js';
 import { getRiskMeta, formatFileSize } from '../../utils/format.js';
 import { el } from '../../utils/dom.js';
-
-initAppShell({
-  activePage: 'message-intel',
-  pageTitle: 'بومه Message Intelligence — تحليل الرسائل والروابط',
-  pageSubtitle: 'ابعتلنا الرسالة أو اللينك اللي شاكك فيه، وإحنا هنفحصهولك بالتفصيل.',
-});
-initOwlAssistant({ pageId: 'message-intel' });
 
 const SAMPLES = {
   phishing: {
@@ -31,18 +25,217 @@ const SAMPLES = {
   },
 };
 
-const msgInput = document.getElementById('msg-input');
-const urlInput = document.getElementById('url-input');
-const fileInput = document.getElementById('file-upload');
-const dropzone = document.getElementById('msg-dropzone');
-const filePreview = document.getElementById('msg-file-preview');
-const analyzeBtn = document.getElementById('analyze-btn');
-const scanProgress = document.getElementById('scan-progress');
-const scanPercent = document.getElementById('scan-percent');
-const scanSteps = document.querySelectorAll('.scan-step');
+export function mountPage() {
+  initAppShell({
+    activePage: 'message-intel',
+    pageTitle: 'بومه Message Intelligence — تحليل الرسائل والروابط',
+    pageSubtitle: 'ابعتلنا الرسالة أو اللينك اللي شاكك فيه، وإحنا هنفحصهولك بالتفصيل.',
+  });
+  initOwlAssistant({ pageId: 'message-intel' });
 
-let uploadedFileInfo = null;
-let scanning = false;
+  const msgInput = document.getElementById('msg-input');
+  const urlInput = document.getElementById('url-input');
+  const fileInput = document.getElementById('file-upload');
+  const dropzone = document.getElementById('msg-dropzone');
+  const filePreview = document.getElementById('msg-file-preview');
+  const analyzeBtn = document.getElementById('analyze-btn');
+  const scanProgress = document.getElementById('scan-progress');
+  const scanPercent = document.getElementById('scan-percent');
+  const scanProgressBar = document.getElementById('scan-progress-bar');
+  const scanSteps = document.querySelectorAll('.scan-step');
+
+  let uploadedFileInfo = null;
+  let previewObjectUrl = null;
+  let scanning = false;
+  let activeTimer = null;
+  let activeDoneTimeout = null;
+  let unmounted = false;
+
+  const revokePreviewUrl = () => {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+  };
+
+  function handleFileSelection(file) {
+    if (!file) return;
+    const maxBytes = 10 * 1024 * 1024;
+    if (file.size > maxBytes) {
+      showToast('حجم الملف كبير شوية، الحد الأقصى 10MB.', 'error');
+      return;
+    }
+
+    revokePreviewUrl();
+    const isText = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
+    const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+    uploadedFileInfo = {
+      name: file.name,
+      size: file.size,
+      typeLabel: isText ? 'ملف نصي TXT' : 'صورة سكرين شوت',
+    };
+
+    if (filePreview) {
+      filePreview.hidden = false;
+      filePreview.innerHTML = '';
+
+      const leftGroup = el('div', { className: 'flex items-center gap-2 min-w-0' });
+      if (isImage) {
+        previewObjectUrl = URL.createObjectURL(file);
+        leftGroup.appendChild(
+          el('img', {
+            src: previewObjectUrl,
+            alt: file.name,
+            className: 'w-10 h-10 rounded object-cover border border-outline-variant shrink-0 bg-surface-container-lowest',
+          })
+        );
+      }
+      leftGroup.appendChild(
+        el('span', { className: 'font-label text-label-sm text-primary truncate', text: `${file.name} (${formatFileSize(file.size)})` })
+      );
+
+      filePreview.append(
+        leftGroup,
+        el('button', {
+          type: 'button',
+          className: 'text-secondary font-label text-label-sm hover:underline shrink-0',
+          text: 'إزالة',
+          onClick: () => {
+            revokePreviewUrl();
+            uploadedFileInfo = null;
+            if (fileInput) fileInput.value = '';
+            filePreview.hidden = true;
+          },
+        })
+      );
+    }
+
+    if (isText) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (!unmounted && msgInput && typeof reader.result === 'string') {
+          msgInput.value = reader.result.slice(0, 4000);
+          showToast('تم قراءة نص الملف وحطه في خانة الفحص.', 'success');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    } else {
+      showToast('تم إرفاق السكرين شوت. اضغط "حلل المحتوى" لتشغيل المحاكاة.', 'info');
+    }
+  }
+
+  function runAnalysis({ saveToHistory = true } = {}) {
+    if (scanning || unmounted) return;
+    const text = (msgInput?.value || '').trim();
+    const url = (urlInput?.value || '').trim();
+
+    if (!text && !url && !uploadedFileInfo) {
+      showToast('اكتب نص الرسالة أو الصق اللينك الأول عشان نبدأ الفحص.', 'warning');
+      msgInput?.focus();
+      return;
+    }
+
+    scanning = true;
+    if (analyzeBtn) analyzeBtn.disabled = true;
+    if (scanProgress) scanProgress.hidden = false;
+    if (scanPercent) scanPercent.textContent = '0%';
+    if (scanProgressBar) scanProgressBar.style.width = '0%';
+
+    scanSteps.forEach((s) => {
+      s.className = 'scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant transition-colors';
+    });
+
+    let idx = 0;
+    activeTimer = setInterval(() => {
+      if (unmounted) {
+        clearInterval(activeTimer);
+        return;
+      }
+      if (idx < scanSteps.length) {
+        scanSteps[idx].className = 'scan-step p-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm transition-colors';
+        const pct = (idx + 1) * 20;
+        if (scanPercent) scanPercent.textContent = `${pct}%`;
+        if (scanProgressBar) scanProgressBar.style.width = `${pct}%`;
+        idx++;
+      } else {
+        clearInterval(activeTimer);
+        activeTimer = null;
+        activeDoneTimeout = setTimeout(() => {
+          if (unmounted) return;
+          if (scanProgress) scanProgress.hidden = true;
+          const result = analyzeMessage({ text, url, fileInfo: uploadedFileInfo, saveToHistory });
+          applyResultToView(result);
+          scanning = false;
+          if (analyzeBtn) analyzeBtn.disabled = false;
+          showToast('تم التحليل! النتيجة اتحفظت في سجل الفحوصات.', 'success');
+          window.owlAssistant?.notifyScanComplete({ level: result.level });
+        }, 200);
+      }
+    }, 210);
+  }
+
+  const sampleButtons = document.querySelectorAll('[data-load-sample]');
+  sampleButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sample = SAMPLES[btn.dataset.loadSample];
+      if (!sample) return;
+      sampleButtons.forEach((b) => {
+        b.classList.remove('border-primary', 'bg-primary/10', 'text-primary');
+      });
+      btn.classList.add('border-primary', 'bg-primary/10', 'text-primary');
+      if (msgInput) msgInput.value = sample.msg;
+      if (urlInput) urlInput.value = sample.url;
+      runAnalysis({ saveToHistory: false });
+    });
+  });
+
+  analyzeBtn?.addEventListener('click', () => runAnalysis({ saveToHistory: true }));
+
+  fileInput?.addEventListener('change', () => {
+    if (fileInput.files?.[0]) handleFileSelection(fileInput.files[0]);
+  });
+
+  if (dropzone) {
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('owl-dropzone-active');
+      });
+    });
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('owl-dropzone-active');
+      });
+    });
+    dropzone.addEventListener('drop', (e) => {
+      const file = e.dataTransfer?.files?.[0];
+      if (file) handleFileSelection(file);
+    });
+  }
+
+  const queryText = new URLSearchParams(window.location.search).get('q');
+  if (queryText && msgInput) {
+    msgInput.value = queryText;
+    if (urlInput) urlInput.value = '';
+    const initialRes = analyzeMessage({ text: queryText, saveToHistory: false });
+    applyResultToView(initialRes);
+  } else {
+    const initialRes = analyzeMessage({
+      text: msgInput?.value || '',
+      url: urlInput?.value || '',
+      saveToHistory: false,
+    });
+    applyResultToView(initialRes);
+  }
+
+  registerPageCleanup(() => {
+    unmounted = true;
+    if (activeTimer) clearInterval(activeTimer);
+    if (activeDoneTimeout) clearTimeout(activeDoneTimeout);
+    revokePreviewUrl();
+  });
+}
 
 function applyResultToView(res) {
   const risk = getRiskMeta(res.level);
@@ -105,142 +298,6 @@ function setText(id, val) {
   if (node) node.textContent = val;
 }
 
-function handleFileSelection(file) {
-  if (!file) return;
-  const maxBytes = 10 * 1024 * 1024;
-  if (file.size > maxBytes) {
-    showToast('حجم الملف كبير شوية، الحد الأقصى 10MB.', 'error');
-    return;
-  }
-
-  const isText = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
-  uploadedFileInfo = {
-    name: file.name,
-    size: file.size,
-    typeLabel: isText ? 'ملف نصي TXT' : 'صورة سكرين شوت',
-  };
-
-  if (filePreview) {
-    filePreview.hidden = false;
-    filePreview.innerHTML = '';
-    filePreview.append(
-      el('span', { className: 'font-label text-label-sm text-primary truncate', text: `${file.name} (${formatFileSize(file.size)})` }),
-      el('button', {
-        type: 'button',
-        className: 'text-secondary font-label text-label-sm hover:underline shrink-0',
-        text: 'إزالة',
-        onClick: () => {
-          uploadedFileInfo = null;
-          if (fileInput) fileInput.value = '';
-          filePreview.hidden = true;
-        },
-      })
-    );
-  }
-
-  if (isText) {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (msgInput && typeof reader.result === 'string') {
-        msgInput.value = reader.result.slice(0, 4000);
-        showToast('تم قراءة نص الملف وحطه في خانة الفحص.', 'success');
-      }
-    };
-    reader.readAsText(file, 'utf-8');
-  } else {
-    showToast('تم إرفاق السكرين شوت. اضغط "حلل المحتوى" لتشغيل المحاكاة.', 'info');
-  }
-}
-
-function runAnalysis({ saveToHistory = true } = {}) {
-  if (scanning) return;
-  const text = (msgInput?.value || '').trim();
-  const url = (urlInput?.value || '').trim();
-
-  if (!text && !url && !uploadedFileInfo) {
-    showToast('اكتب نص الرسالة أو الصق اللينك الأول عشان نبدأ الفحص.', 'warning');
-    msgInput?.focus();
-    return;
-  }
-
-  scanning = true;
-  if (analyzeBtn) analyzeBtn.disabled = true;
-  if (scanProgress) scanProgress.hidden = false;
-
-  scanSteps.forEach((s) => {
-    s.className = 'scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant transition-colors';
-  });
-
-  let idx = 0;
-  const timer = setInterval(() => {
-    if (idx < scanSteps.length) {
-      scanSteps[idx].className = 'scan-step p-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm transition-colors';
-      if (scanPercent) scanPercent.textContent = `${(idx + 1) * 20}%`;
-      idx++;
-    } else {
-      clearInterval(timer);
-      setTimeout(() => {
-        if (scanProgress) scanProgress.hidden = true;
-        const result = analyzeMessage({ text, url, fileInfo: uploadedFileInfo, saveToHistory });
-        applyResultToView(result);
-        scanning = false;
-        if (analyzeBtn) analyzeBtn.disabled = false;
-        showToast('تم التحليل! النتيجة واتحفظت في سجل الفحوصات.', 'success');
-        window.owlAssistant?.notifyScanComplete({ level: result.level });
-      }, 200);
-    }
-  }, 210);
-}
-
-// Sample loaders
-document.querySelectorAll('[data-load-sample]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const sample = SAMPLES[btn.dataset.loadSample];
-    if (!sample) return;
-    if (msgInput) msgInput.value = sample.msg;
-    if (urlInput) urlInput.value = sample.url;
-    runAnalysis({ saveToHistory: false });
-  });
-});
-
-analyzeBtn?.addEventListener('click', () => runAnalysis({ saveToHistory: true }));
-
-fileInput?.addEventListener('change', () => {
-  if (fileInput.files?.[0]) handleFileSelection(fileInput.files[0]);
-});
-
-if (dropzone) {
-  ['dragenter', 'dragover'].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.add('owl-dropzone-active');
-    });
-  });
-  ['dragleave', 'drop'].forEach((evt) => {
-    dropzone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropzone.classList.remove('owl-dropzone-active');
-    });
-  });
-  dropzone.addEventListener('drop', (e) => {
-    const file = e.dataTransfer?.files?.[0];
-    if (file) handleFileSelection(file);
-  });
-}
-
-// Check query string ?q= from Homepage quick scan
-const queryText = new URLSearchParams(window.location.search).get('q');
-if (queryText && msgInput) {
-  msgInput.value = queryText;
-  if (urlInput) urlInput.value = '';
-  const initialRes = analyzeMessage({ text: queryText, saveToHistory: false });
-  applyResultToView(initialRes);
-} else {
-  // Initial preview without polluting history
-  const initialRes = analyzeMessage({
-    text: msgInput?.value || '',
-    url: urlInput?.value || '',
-    saveToHistory: false,
-  });
-  applyResultToView(initialRes);
+if (!window.__owlSkipAutoMount) {
+  mountPage();
 }

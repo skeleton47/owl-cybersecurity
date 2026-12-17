@@ -4,30 +4,32 @@
 
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { openModal } from '../../components/modal.js';
 import { showToast } from '../../components/toast.js';
 import { storageService } from '../../services/storage.service.js';
 import { el } from '../../utils/dom.js';
 import { validateEmail, validateFullName, validatePassword } from '../../utils/validation.js';
 
-initAppShell({
-  activePage: 'settings',
-  pageTitle: 'الملف الشخصي والإعدادات',
-  pageSubtitle: 'تحكم في بيانات حسابك، الأمان، التنبيهات، والخصوصية',
-});
-initOwlAssistant({ pageId: 'settings' });
+export function mountPage() {
+  initAppShell({
+    activePage: 'settings',
+    pageTitle: 'الملف الشخصي والإعدادات',
+    pageSubtitle: 'تحكم في بيانات حسابك، الأمان، التنبيهات، والخصوصية',
+  });
+  initOwlAssistant({ pageId: 'settings' });
 
-const form = document.getElementById('profile-form');
-const nameInput = document.getElementById('settings-name');
-const emailInput = document.getElementById('settings-email');
-const langSelect = document.getElementById('settings-lang');
-const passInput = document.getElementById('settings-password');
+  const form = document.getElementById('profile-form');
+  const nameInput = document.getElementById('settings-name');
+  const emailInput = document.getElementById('settings-email');
+  const langSelect = document.getElementById('settings-lang');
+  const passInput = document.getElementById('settings-password');
 
-const alertCheck = document.getElementById('pref-high-risk-alerts');
-const autoDelCheck = document.getElementById('pref-auto-delete-audio');
-const sessionsList = document.getElementById('active-sessions-list');
+  const alertCheck = document.getElementById('pref-high-risk-alerts');
+  const autoDelCheck = document.getElementById('pref-auto-delete-audio');
+  const sessionsList = document.getElementById('active-sessions-list');
 
-function loadSettingsIntoUi() {
+  function loadSettingsIntoUi() {
   const { user, settings, sessions } = storageService.getState();
   if (nameInput) nameInput.value = user.name || '';
   if (emailInput) emailInput.value = user.email || '';
@@ -139,10 +141,16 @@ document.getElementById('settings-wipe-history')?.addEventListener('click', () =
   });
 });
 
-document.getElementById('settings-restore-demo')?.addEventListener('click', () => {
-  storageService.restoreDemoData();
-  loadSettingsIntoUi();
-  showToast('تم استرجاع جميع بيانات العرض التجريبية الافتراضية.', 'success');
-});
+  document.getElementById('settings-restore-demo')?.addEventListener('click', () => {
+    storageService.restoreDemoData();
+    loadSettingsIntoUi();
+    showToast('تم استرجاع جميع بيانات العرض التجريبية الافتراضية.', 'success');
+  });
 
-loadSettingsIntoUi();
+  loadSettingsIntoUi();
+  registerPageCleanup(() => {});
+}
+
+if (!window.__owlSkipAutoMount) {
+  mountPage();
+}

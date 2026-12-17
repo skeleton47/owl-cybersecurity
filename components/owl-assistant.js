@@ -10,8 +10,12 @@ import { el } from '../utils/dom.js';
 import { showToast } from './toast.js';
 
 export function initOwlAssistant({ pageId = 'home' } = {}) {
-  if (document.getElementById('owl-ai-widget')) return;
+  if (document.getElementById('owl-ai-widget')) {
+    window.owlAssistant?.setPageId?.(pageId);
+    return;
+  }
 
+  let currentPageId = pageId;
   let isOpen = false;
   let isMaximized = false;
   let isBusy = false;
@@ -307,7 +311,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     owlScene?.setState('thinking');
 
     try {
-      const reply = await askOwlAssistant(text, { pageId });
+      const reply = await askOwlAssistant(text, { pageId: currentPageId });
       typingRow.hidden = true;
       appendBubble('assistant', reply.text, reply.action || null);
       persistMessage('assistant', reply.text, reply.action || null);
@@ -410,10 +414,13 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   });
   owlScene.initLazy();
 
-  // Expose lightweight global hook so pages can trigger Owl reactions after scans
+  // Expose lightweight global hook so pages can trigger Owl reactions & update context
   window.owlAssistant = {
     open: () => setOpenState(true),
     close: () => setOpenState(false),
+    setPageId: (nextId) => {
+      currentPageId = nextId || 'home';
+    },
     notifyScanComplete: (scan) => {
       owlScene?.triggerInteraction();
       if (scan?.level === 'high') {

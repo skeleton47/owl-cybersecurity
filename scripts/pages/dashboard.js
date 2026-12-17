@@ -5,17 +5,11 @@
 import { APP_CONFIG } from '../../config/app.config.js';
 import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
+import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { openModal } from '../../components/modal.js';
 import { storageService } from '../../services/storage.service.js';
 import { el } from '../../utils/dom.js';
 import { formatTimestamp, getRiskMeta } from '../../utils/format.js';
-
-initAppShell({
-  activePage: 'dashboard',
-  pageTitle: 'لوحة التحكم الرئيسية',
-  pageSubtitle: 'ملخص النشاط الأمني لآخر 30 يوم',
-});
-initOwlAssistant({ pageId: 'dashboard' });
 
 const WEEKLY_DATA = [
   { day: 'السبت', count: 142, pct: 55, color: 'bg-primary-container', note: 'نشاط مستقر: 142 عملية فحص معظمها رسائل شحن وتأكيد طلبات.' },
@@ -175,7 +169,9 @@ function openScanDetailModal(scan) {
         label: 'عرض السجل كله',
         variant: 'secondary',
         onClick: () => {
-          window.location.href = APP_CONFIG.routes.scanHistory;
+          const navLink = document.querySelector('[data-nav-id="scan-history"]');
+          if (navLink) navLink.click();
+          else window.location.href = APP_CONFIG.routes.scanHistory;
         },
       },
       { label: 'تمام', variant: 'primary' },
@@ -183,6 +179,22 @@ function openScanDetailModal(scan) {
   });
 }
 
-renderWeeklyChart();
-renderDashboard();
-window.addEventListener('owl:state-changed', renderDashboard);
+export function mountPage() {
+  initAppShell({
+    activePage: 'dashboard',
+    pageTitle: 'لوحة التحكم الرئيسية',
+    pageSubtitle: 'ملخص النشاط الأمني لآخر 30 يوم',
+  });
+  initOwlAssistant({ pageId: 'dashboard' });
+
+  renderWeeklyChart();
+  renderDashboard();
+  window.addEventListener('owl:state-changed', renderDashboard);
+  registerPageCleanup(() => {
+    window.removeEventListener('owl:state-changed', renderDashboard);
+  });
+}
+
+if (!window.__owlSkipAutoMount) {
+  mountPage();
+}

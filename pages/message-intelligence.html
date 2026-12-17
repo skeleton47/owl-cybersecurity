@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <title>تحليل الرسائل والروابط — بومه (OWL)</title>
+  <style>html{background:#0C0E13;color:#E8E8ED;color-scheme:dark}html.owl-initializing body{opacity:0}body{transition:opacity .2s cubic-bezier(.22,1,.36,1)}</style>
+  <script>document.documentElement.classList.add('owl-initializing');window.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>document.documentElement.classList.remove('owl-initializing')),{once:true});setTimeout(()=>document.documentElement.classList.remove('owl-initializing'),400);</script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="../config/tailwind.config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
@@ -67,6 +69,9 @@
             <span class="font-label text-label-lg text-primary">بنحلل الرسالة واللينك دلوقتي، استنى لحظة...</span>
             <span id="scan-percent" class="font-mono text-label-sm text-primary tabular-nums">0%</span>
           </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+            <div id="scan-progress-bar" class="h-full bg-primary transition-all duration-200 rounded-full" style="width: 0%"></div>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-5 gap-gutter-xs text-center">
             <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">1. بنفحص الرابط</div>
             <div class="scan-step p-gutter-xs rounded bg-surface-container text-body-sm text-on-surface-variant">2. بنراجع الدومين</div>
@@ -86,7 +91,7 @@
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-gutter-sm mb-gutter-xs">
                 <span id="risk-badge" class="px-gutter-md py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">خطورة عالية</span>
-                <span class="font-mono text-label-sm text-on-surface-variant">Heuristic Demo Result</span>
+                <span class="font-mono text-label-sm text-on-surface-variant">تحليل فوري (محاكاة ذكية)</span>
               </div>
               <h2 id="risk-headline" class="font-headline text-headline-md text-on-surface">خلي بالك! الرسالة دي فيها علامات قوية بتشير إنها محاولة نصب.</h2>
             </div>

@@ -1,6 +1,7 @@
 /**
  * Shared Authenticated App Shell:
  * Renders consistent RTL Sidebar, Mobile Drawer + Backdrop, Top Bar with Notifications & User Badge.
+ * Supports instant soft-navigation updates without rebuilding the sidebar or 3D Owl.
  */
 
 import { APP_CONFIG } from '../config/app.config.js';
@@ -10,6 +11,11 @@ import { el } from '../utils/dom.js';
 import { showToast } from './toast.js';
 import { initPageTransitions } from '../animations/page-transitions.js';
 
+const ACTIVE_NAV_CLASS =
+  'flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-primary-container text-on-primary-container font-label text-label-lg shadow-sm transition-all duration-150';
+const IDLE_NAV_CLASS =
+  'flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label text-label-lg transition-all duration-150';
+
 export function initAppShell({
   activePage,
   pageTitle,
@@ -17,22 +23,60 @@ export function initAppShell({
   headerExtra = null,
 } = {}) {
   initPageTransitions();
+
   const sidebarMount = document.getElementById('app-sidebar-mount');
   const headerMount = document.getElementById('app-header-mount');
 
   if (sidebarMount) {
     renderSidebar(sidebarMount, activePage);
-  }
-  if (headerMount) {
-    renderTopHeader(headerMount, { pageTitle, pageSubtitle, headerExtra });
+  } else {
+    updateSidebarActive(activePage);
   }
 
-  window.addEventListener('owl:state-changed', () => {
-    if (headerMount) {
-      updateUserBadge(headerMount);
-      updateNotifBadge(headerMount);
+  if (headerMount) {
+    renderTopHeader(headerMount, { pageTitle, pageSubtitle, headerExtra });
+  } else {
+    updateTopHeader({ pageTitle, pageSubtitle, headerExtra });
+  }
+
+  if (!window.__owlShellStateWired) {
+    window.__owlShellStateWired = true;
+    window.addEventListener('owl:state-changed', () => {
+      updateUserBadge();
+      updateNotifBadge();
+    });
+  }
+}
+
+function updateSidebarActive(activePage) {
+  const links = document.querySelectorAll('#app-sidebar [data-nav-id]');
+  links.forEach((link) => {
+    const isActive = link.dataset.navId === activePage;
+    link.className = isActive ? ACTIVE_NAV_CLASS : IDLE_NAV_CLASS;
+    if (isActive) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
     }
   });
+}
+
+function updateTopHeader({ pageTitle, pageSubtitle, headerExtra }) {
+  const titleEl = document.getElementById('app-header-title');
+  const subEl = document.getElementById('app-header-subtitle');
+  const extraSlot = document.getElementById('app-header-extra');
+
+  if (titleEl) titleEl.textContent = pageTitle || '';
+  if (subEl) {
+    subEl.textContent = pageSubtitle || '';
+    subEl.hidden = !pageSubtitle;
+  }
+  if (extraSlot) {
+    extraSlot.innerHTML = '';
+    if (headerExtra instanceof Node) {
+      extraSlot.appendChild(headerExtra);
+    }
+  }
 }
 
 function renderSidebar(mount, activePage) {
@@ -46,9 +90,9 @@ function renderSidebar(mount, activePage) {
     const isActive = item.id === activePage;
     return el('a', {
       href: item.href,
-      className: isActive
-        ? 'flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg shadow-sm transition-colors duration-state-change'
-        : 'flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label text-label-lg transition-colors duration-state-change',
+      dataset: { navId: item.id },
+      'aria-current': isActive ? 'page' : null,
+      className: isActive ? ACTIVE_NAV_CLASS : IDLE_NAV_CLASS,
     }, [
       el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: item.icon }),
       el('span', { text: item.label }),
@@ -140,10 +184,13 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
   ]);
 
   const titleBlock = el('div', { className: 'min-w-0' }, [
-    el('h1', { className: 'font-headline text-headline-sm sm:text-headline-md text-on-surface truncate', text: pageTitle }),
-    pageSubtitle
-      ? el('p', { className: 'font-body text-body-sm text-on-surface-variant truncate', text: pageSubtitle })
-      : null,
+    el('h1', { id: 'app-header-title', className: 'font-headline text-headline-sm sm:text-headline-md text-on-surface truncate', text: pageTitle }),
+    el('p', {
+      id: 'app-header-subtitle',
+      hidden: !pageSubtitle,
+      className: 'font-body text-body-sm text-on-surface-variant truncate',
+      text: pageSubtitle || '',
+    }),
   ]);
 
   const notifBtn = el('button', {
@@ -209,14 +256,20 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
     ]),
   ]);
 
+  const extraSlot = el('div', { id: 'app-header-extra', className: 'flex items-center' });
+  if (headerExtra instanceof Node) {
+    extraSlot.appendChild(headerExtra);
+  }
+
   const rightGroup = el('div', { className: 'flex items-center gap-2.5 shrink-0' }, [
-    headerExtra instanceof Node ? headerExtra : null,
+    extraSlot,
     notifWrap,
     quickScanBtn,
     userBadge,
   ]);
 
   const header = el('header', {
+    id: 'app-header',
     className: 'sticky top-0 z-30 bg-surface-container-low/95 backdrop-blur border-b border-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md',
   }, [
     el('div', { className: 'flex items-center gap-gutter-md min-w-0' }, [menuBtn, titleBlock]),
@@ -264,7 +317,7 @@ function populateNotifications(dropdown) {
   }
 }
 
-function updateUserBadge(root) {
+function updateUserBadge() {
   const { user } = storageService.getState();
   const av = document.querySelector('[data-user-avatar]');
   const nm = document.querySelector('[data-user-name]');

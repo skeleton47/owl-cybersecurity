@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <title>تحليل التسجيلات الصوتية — بومه (OWL)</title>
+  <style>html{background:#0C0E13;color:#E8E8ED;color-scheme:dark}html.owl-initializing body{opacity:0}body{transition:opacity .2s cubic-bezier(.22,1,.36,1)}</style>
+  <script>document.documentElement.classList.add('owl-initializing');window.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(()=>document.documentElement.classList.remove('owl-initializing')),{once:true});setTimeout(()=>document.documentElement.classList.remove('owl-initializing'),400);</script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script src="../config/tailwind.config.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&display=swap" rel="stylesheet">
@@ -74,6 +76,9 @@
             <div class="owl-wave-bar flex-1 bg-secondary-container rounded-full" style="height: 88%; animation-delay: 80ms;"></div>
             <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 42%; animation-delay: 170ms;"></div>
             <div class="owl-wave-bar flex-1 bg-primary-container rounded-full" style="height: 65%; animation-delay: 250ms;"></div>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-surface-container-lowest overflow-hidden -mt-2" aria-hidden="true">
+            <div id="voice-waveform-progress" class="h-full bg-primary transition-all duration-300 rounded-full" style="width: 0%"></div>
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-gutter-md">
