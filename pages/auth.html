@@ -46,14 +46,13 @@
     </div>
 
     <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl shadow-xl">
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-xs bg-surface-container-lowest p-gutter-xs rounded-md border border-outline-variant mb-gutter-lg">
-        <button type="button" data-auth-tab="login" class="auth-tab py-gutter-sm px-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm transition-colors">تسجيل الدخول</button>
-        <button type="button" data-auth-tab="register" class="auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors">حساب جديد</button>
-        <button type="button" data-auth-tab="forgot" class="auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors">نسيت الباسورد</button>
-        <button type="button" data-auth-tab="verify" class="auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors">تأكيد الإيميل</button>
+      <!-- World-Class 2-Tab Primary Switcher (Login / Register) -->
+      <div id="auth-switcher" class="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest p-gutter-xs rounded-md border border-outline-variant mb-gutter-lg">
+        <button type="button" data-auth-tab="login" class="auth-tab py-gutter-sm px-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-lg transition-colors">تسجيل الدخول</button>
+        <button type="button" data-auth-tab="register" class="auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-lg hover:text-on-surface transition-colors">حساب جديد</button>
       </div>
 
-      <form id="panel-login" novalidate class="auth-panel flex flex-col gap-gutter-md">
+      <form id="panel-login" novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
         <h2 class="font-headline text-headline-md text-on-surface">تسجيل الدخول</h2>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني</span>
@@ -78,9 +77,13 @@
         <button type="submit" class="mt-gutter-sm w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
           ادخل على لوحة التحكم
         </button>
+        <p class="text-center font-body text-body-sm text-on-surface-variant">
+          أول مرة تستخدم بومه؟
+          <button type="button" data-switch-tab="register" class="font-label text-primary hover:underline">اعمل حساب جديد</button>
+        </p>
       </form>
 
-      <form id="panel-register" hidden novalidate class="auth-panel flex flex-col gap-gutter-md">
+      <form id="panel-register" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
         <h2 class="font-headline text-headline-md text-on-surface">إنشاء حساب جديد</h2>
         <div>
           <span class="font-label text-label-lg text-on-surface block mb-gutter-xs">اختار نوع الحساب</span>
@@ -123,10 +126,19 @@
         <button type="submit" class="mt-gutter-sm w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
           اعمل الحساب وكمّل
         </button>
+        <p class="text-center font-body text-body-sm text-on-surface-variant">
+          عندك حساب بالفعل؟
+          <button type="button" data-switch-tab="login" class="font-label text-primary hover:underline">سجّل دخولك</button>
+        </p>
       </form>
 
-      <form id="panel-forgot" hidden novalidate class="auth-panel flex flex-col gap-gutter-md">
-        <h2 class="font-headline text-headline-md text-on-surface">استعادة الحساب</h2>
+      <!-- Secondary Flow: Forgot Password (reached from Login) -->
+      <form id="panel-forgot" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
+        <button type="button" data-switch-tab="login" class="self-start inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          <span>رجوع لتسجيل الدخول</span>
+        </button>
+        <h2 class="font-headline text-headline-md text-on-surface">استعادة كلمة المرور</h2>
         <p class="font-body text-body-md text-on-surface-variant">اكتب بريدك الإلكتروني وهنبعتلك كود استعادة كلمة المرور فوراً.</p>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني المسجل</span>
@@ -137,8 +149,13 @@
         </button>
       </form>
 
-      <form id="panel-verify" hidden novalidate class="auth-panel flex flex-col gap-gutter-md">
-        <h2 class="font-headline text-headline-md text-on-surface">التحقق من البريد الإلكتروني</h2>
+      <!-- Secondary Flow: Email Verification (reached automatically after Register) -->
+      <form id="panel-verify" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
+        <button type="button" data-switch-tab="register" class="self-start inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+          <span>تعديل البريد الإلكتروني</span>
+        </button>
+        <h2 class="font-headline text-headline-md text-on-surface">تأكيد البريد الإلكتروني</h2>
         <p class="font-body text-body-md text-on-surface-variant">بعتنالك كود مكون من 6 أرقام على <span id="verify-email-display" class="font-mono text-primary">ahmed@company.eg</span></p>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">كود التحقق</span>
@@ -147,6 +164,10 @@
         <button type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
           أكد البريد وافتح الحساب
         </button>
+        <div class="flex items-center justify-between text-body-sm">
+          <button id="resend-verify-code" type="button" class="font-label text-primary hover:underline">ابعت الكود تاني</button>
+          <button type="button" data-switch-tab="login" class="font-label text-on-surface-variant hover:text-on-surface">رجوع لتسجيل الدخول</button>
+        </div>
       </form>
 
       <div id="auth-feedback" hidden>

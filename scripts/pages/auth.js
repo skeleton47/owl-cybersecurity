@@ -12,6 +12,7 @@ import { storageService } from '../../services/storage.service.js';
 initPageTransitions();
 initOwlAssistant({ pageId: 'auth' });
 
+const switcher = document.getElementById('auth-switcher');
 const tabs = document.querySelectorAll('.auth-tab');
 const panels = document.querySelectorAll('.auth-panel');
 const feedbackBox = document.getElementById('auth-feedback');
@@ -33,14 +34,17 @@ function showFeedback(ok, text, showDashboardLink = true) {
 }
 
 export function switchAuthTab(name) {
+  const isPrimaryTab = name === 'login' || name === 'register';
+  if (switcher) switcher.hidden = !isPrimaryTab;
+
   panels.forEach((p) => {
     p.hidden = p.id !== `panel-${name}`;
   });
   tabs.forEach((btn) => {
     const active = btn.dataset.authTab === name;
     btn.className = active
-      ? 'auth-tab py-gutter-sm px-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-sm transition-colors'
-      : 'auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-sm hover:text-on-surface transition-colors';
+      ? 'auth-tab py-gutter-sm px-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-lg transition-colors'
+      : 'auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-lg hover:text-on-surface transition-colors';
   });
   if (feedbackBox) feedbackBox.hidden = true;
 }
@@ -107,11 +111,18 @@ registerForm?.addEventListener('submit', (e) => {
     email: document.getElementById('reg-email')?.value,
     password: document.getElementById('reg-password')?.value,
   });
-  if (res.ok && verifyEmailDisplay) {
-    verifyEmailDisplay.textContent = res.email;
+  if (res.ok) {
+    if (verifyEmailDisplay) verifyEmailDisplay.textContent = res.email;
+    switchAuthTab('verify');
+    showToast(res.message, 'success');
+  } else {
+    showFeedback(false, res.error, false);
+    showToast(res.error, 'error');
   }
-  showFeedback(res.ok, res.ok ? res.message : res.error, true);
-  showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+});
+
+document.getElementById('resend-verify-code')?.addEventListener('click', () => {
+  showToast('بعتنالك كود تحقق جديد على بريدك الإلكتروني (عرض تجريبي).', 'info');
 });
 
 const forgotForm = document.getElementById('panel-forgot');
