@@ -65,7 +65,6 @@ function renderSidebar(mount, activePage) {
   const brandRow = el('div', { className: 'flex items-center justify-between px-gutter-sm py-gutter-xs' }, [
     el('a', { href: APP_CONFIG.routes.home, className: 'flex items-center gap-2.5 group' }, [
       el('span', { className: 'font-brand text-brand-logo text-primary leading-none', text: 'بومه' }),
-      el('span', { className: 'px-2 py-0.5 rounded bg-cyber-blue/15 border border-cyber-blue/40 font-mono text-[11px] text-cyber-blue tracking-wider', text: 'OWL' }),
     ]),
     closeMobileBtn,
   ]);
