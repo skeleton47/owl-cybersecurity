@@ -199,9 +199,9 @@ export class Owl3DScene {
 
       owlPivot.add(root);
 
-      // Create subtle robotic cyber-eyelid shutters precisely aligned over measured eye sockets
+      // Create subtle curved robotic eyelids precisely aligned over measured eye sockets
       const eyeShutters = this.createEyeShutters(scaleFactor, center);
-      eyeShutters.forEach((s) => owlPivot.add(s));
+      eyeShutters.forEach((pair) => owlPivot.add(pair.socket));
 
       this.animator = new OwlAnimator({
         owlPivot,
@@ -234,30 +234,64 @@ export class Owl3DScene {
 
   createEyeShutters(scaleFactor, center) {
     const shutterMat = new THREE.MeshStandardMaterial({
-      color: 0x10254b,
-      metalness: 0.68,
-      roughness: 0.34,
-      emissive: 0x091833,
-      emissiveIntensity: 0.35,
+      color: 0x0f254f,
+      metalness: 0.45,
+      roughness: 0.52,
+      side: THREE.DoubleSide,
     });
 
-    // Eye centers measured directly from GLB mesh geometry (+X: 0.238, 0.479, 0.548 | -X: -0.232, 0.490, 0.548)
+    const eyeRadius = 0.132 * scaleFactor;
+    const hingeOffset = 0.118 * scaleFactor;
+
+    const upperGeo = new THREE.SphereGeometry(
+      eyeRadius,
+      28,
+      12,
+      Math.PI * 0.12,
+      Math.PI * 0.76,
+      Math.PI * 0.14,
+      Math.PI * 0.365
+    );
+    upperGeo.scale(1, 0.96, 0.34);
+    upperGeo.translate(0, -hingeOffset, 0);
+
+    const lowerGeo = new THREE.SphereGeometry(
+      eyeRadius * 0.995,
+      28,
+      12,
+      Math.PI * 0.12,
+      Math.PI * 0.76,
+      Math.PI * 0.495,
+      Math.PI * 0.365
+    );
+    lowerGeo.scale(1, 0.96, 0.34);
+    lowerGeo.translate(0, hingeOffset, 0);
+
+    // Centered directly on the glowing eye lenses inside the white orbital rings
     const eyeSpecs = [
-      { x: 0.238, y: 0.479, z: 0.548, ry: 0.16 },
-      { x: -0.232, y: 0.490, z: 0.548, ry: -0.16 },
+      { x: 0.246, y: 0.415, z: 0.520, ry: 0.18 },
+      { x: -0.240, y: 0.420, z: 0.520, ry: -0.18 },
     ];
 
     return eyeSpecs.map((spec) => {
-      const geo = new THREE.CircleGeometry(0.145 * scaleFactor, 28);
-      const mesh = new THREE.Mesh(geo, shutterMat);
-      mesh.position.set(
+      const socket = new THREE.Group();
+      socket.position.set(
         (spec.x - center.x) * scaleFactor,
         (spec.y - center.y) * scaleFactor,
         (spec.z - center.z) * scaleFactor
       );
-      mesh.rotation.y = spec.ry;
-      mesh.visible = false;
-      return mesh;
+      socket.rotation.y = spec.ry;
+
+      const upperLid = new THREE.Mesh(upperGeo, shutterMat);
+      upperLid.position.y = hingeOffset;
+      upperLid.visible = false;
+
+      const lowerLid = new THREE.Mesh(lowerGeo, shutterMat);
+      lowerLid.position.y = -hingeOffset;
+      lowerLid.visible = false;
+
+      socket.add(upperLid, lowerLid);
+      return { socket, upperLid, lowerLid };
     });
   }
 

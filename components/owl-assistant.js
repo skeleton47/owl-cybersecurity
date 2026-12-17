@@ -24,14 +24,14 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     className: 'fixed bottom-3 left-3 sm:bottom-5 sm:left-5 z-50 flex flex-col-reverse sm:flex-row items-start sm:items-end gap-3 pointer-events-none max-w-[calc(100vw-1.5rem)]',
   });
 
-  // --- 1. Free-Floating Backgroundless 3D Owl (No text, no box, no glow/halo) ---
+  // --- 1. Free-Floating Backgroundless 3D Owl (Compact, no text, no box, no glow/halo) ---
   const owlTriggerBtn = el('button', {
     id: 'owl-ai-toggle',
     type: 'button',
     'aria-label': 'افتح مساعد بومة OWL الذكي ثلاثي الأبعاد',
     'aria-expanded': 'false',
     className:
-      'pointer-events-auto relative w-28 h-28 sm:w-32 sm:h-32 bg-transparent border-0 p-0 shadow-none transition-transform duration-200 hover:scale-105 active:scale-95 flex items-center justify-center overflow-visible focus:outline-none focus-visible:ring-2 focus-visible:ring-cyber-blue/60 rounded-full cursor-pointer shrink-0',
+      'pointer-events-auto relative w-20 h-20 sm:w-24 sm:h-24 bg-transparent border-0 p-0 shadow-none transition-transform duration-200 hover:scale-105 active:scale-95 flex items-center justify-center overflow-visible focus:outline-none focus-visible:ring-2 focus-visible:ring-cyber-blue/60 rounded-full cursor-pointer shrink-0',
   });
 
   const canvasHost = el('div', {
@@ -48,25 +48,25 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     hidden: true,
     'aria-label': 'مساعد بومة OWL الذكي',
     className:
-      'relative pointer-events-auto owl-speech-bubble-enter w-[calc(100vw-1.5rem)] sm:w-[390px] sm:mb-7 overflow-visible transition-all duration-200',
+      'relative pointer-events-auto owl-speech-bubble w-[calc(100vw-1.5rem)] sm:w-[375px] sm:mb-6 overflow-visible',
   });
 
   const bubbleCard = el('div', {
     id: 'owl-bubble-card',
     className:
-      'w-full max-h-[62vh] sm:max-h-[530px] bg-surface-container border-2 border-cyber-blue/70 rounded-2xl shadow-2xl flex flex-col overflow-hidden',
+      'w-full max-h-[60vh] sm:max-h-[500px] bg-surface-container/95 backdrop-blur-md border border-cyber-blue/60 rounded-3xl shadow-[0_24px_60px_-15px_rgba(14,165,233,0.38)] flex flex-col overflow-hidden',
   });
 
   // Desktop speech-bubble pointer pointing left toward the 3D Owl's head
   const tailDesktop = el('span', {
     'aria-hidden': 'true',
-    className: 'hidden sm:block absolute -left-2.5 bottom-6 w-5 h-5 bg-surface-container-lowest border-b-2 border-l-2 border-cyber-blue/70 rotate-45 pointer-events-none',
+    className: 'hidden sm:block absolute -left-2 bottom-6 w-4 h-4 bg-surface-container-lowest border-b border-l border-cyber-blue/60 rotate-45 pointer-events-none',
   });
 
   // Mobile speech-bubble pointer pointing down toward the 3D Owl below
   const tailMobile = el('span', {
     'aria-hidden': 'true',
-    className: 'sm:hidden absolute -bottom-2.5 left-11 w-5 h-5 bg-surface-container-lowest border-b-2 border-r-2 border-cyber-blue/70 rotate-45 pointer-events-none',
+    className: 'sm:hidden absolute -bottom-2 left-8 w-4 h-4 bg-surface-container-lowest border-b border-r border-cyber-blue/60 rotate-45 pointer-events-none',
   });
 
   const modalStatusText = el('span', {
@@ -236,21 +236,36 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     storageService.saveChatHistory(history);
   }
 
+  let closeTimer = null;
+
   function setOpenState(open) {
     isOpen = open;
-    modal.hidden = !open;
     owlTriggerBtn.setAttribute('aria-expanded', String(open));
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
 
     if (open) {
-      owlTriggerBtn.classList.remove('w-28', 'h-28', 'sm:w-32', 'sm:h-32');
-      owlTriggerBtn.classList.add('w-24', 'h-24', 'sm:w-36', 'sm:h-36');
+      modal.hidden = false;
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          modal.classList.add('is-visible');
+        });
+      });
+      owlTriggerBtn.classList.remove('w-20', 'h-20', 'sm:w-24', 'sm:h-24');
+      owlTriggerBtn.classList.add('w-20', 'h-20', 'sm:w-28', 'sm:h-28');
       owlScene?.setState('greeting');
       setTimeout(() => owlScene?.resize(), 50);
-      setTimeout(() => input.focus(), 80);
+      setTimeout(() => input.focus(), 140);
     } else {
-      owlTriggerBtn.classList.remove('w-24', 'h-24', 'sm:w-36', 'sm:h-36');
-      owlTriggerBtn.classList.add('w-28', 'h-28', 'sm:w-32', 'sm:h-32');
-      setTimeout(() => owlScene?.resize(), 50);
+      modal.classList.remove('is-visible');
+      owlTriggerBtn.classList.remove('sm:w-28', 'sm:h-28');
+      owlTriggerBtn.classList.add('w-20', 'h-20', 'sm:w-24', 'sm:h-24');
+      closeTimer = setTimeout(() => {
+        if (!isOpen) modal.hidden = true;
+        owlScene?.resize();
+      }, 280);
     }
   }
 
@@ -258,17 +273,17 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     isMaximized = !isMaximized;
     const icon = maximizeBtn.querySelector('.material-symbols-outlined');
     if (isMaximized) {
-      modal.classList.remove('sm:w-[390px]');
-      modal.classList.add('sm:w-[520px]');
-      bubbleCard.classList.remove('sm:max-h-[530px]');
-      bubbleCard.classList.add('max-h-[78vh]', 'sm:h-[580px]');
+      modal.classList.remove('sm:w-[375px]');
+      modal.classList.add('sm:w-[500px]');
+      bubbleCard.classList.remove('sm:max-h-[500px]');
+      bubbleCard.classList.add('max-h-[76vh]', 'sm:h-[560px]');
       if (icon) icon.textContent = 'close_fullscreen';
       maximizeBtn.setAttribute('aria-label', 'تصغير النافذة');
     } else {
-      modal.classList.remove('sm:w-[520px]');
-      modal.classList.add('sm:w-[390px]');
-      bubbleCard.classList.remove('max-h-[78vh]', 'sm:h-[580px]');
-      bubbleCard.classList.add('sm:max-h-[530px]');
+      modal.classList.remove('sm:w-[500px]');
+      modal.classList.add('sm:w-[375px]');
+      bubbleCard.classList.remove('max-h-[76vh]', 'sm:h-[560px]');
+      bubbleCard.classList.add('sm:max-h-[500px]');
       if (icon) icon.textContent = 'open_in_full';
       maximizeBtn.setAttribute('aria-label', 'تكبير النافذة');
     }
@@ -319,14 +334,35 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   owlTriggerBtn.addEventListener('mouseenter', () => owlScene?.setHovered(true));
   owlTriggerBtn.addEventListener('mouseleave', () => owlScene?.setHovered(false));
 
-  minimizeBtn.addEventListener('click', () => setOpenState(false));
-  maximizeBtn.addEventListener('click', toggleMaximize);
+  minimizeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setOpenState(false);
+  });
+  maximizeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleMaximize();
+  });
 
-  clearBtn.addEventListener('click', () => {
+  clearBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
     storageService.clearChatHistory();
     renderHistory();
     owlScene?.setState('greeting');
     showToast('تم مسح سجل المحادثة مع بومة.', 'info');
+  });
+
+  // Close smoothly when clicking the chat header bar, outside the chat bubble, or pressing Escape
+  modalHeader.addEventListener('click', () => setOpenState(false));
+  document.addEventListener('click', (e) => {
+    if (!isOpen) return;
+    if (!modal.contains(e.target) && !owlTriggerBtn.contains(e.target)) {
+      setOpenState(false);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen) {
+      setOpenState(false);
+    }
   });
 
   form.addEventListener('submit', (e) => {

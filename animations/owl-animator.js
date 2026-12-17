@@ -46,8 +46,8 @@ export class OwlAnimator {
     this.curScale = 1;
 
     // Blink scheduler
-    this.blinkTimer = 1.8;
-    this.blinkDuration = 0.17;
+    this.blinkTimer = 1.6;
+    this.blinkDuration = 0.22;
     this.blinkElapsed = -1;
     this.doubleBlinkQueued = false;
 
@@ -116,17 +116,22 @@ export class OwlAnimator {
           this.blinkElapsed = 0;
         }
       } else {
-        // Fast close, smooth open curve
-        blinkAmount = Math.sin(p * Math.PI);
+        // Crisp natural close-open curve
+        blinkAmount = Math.pow(Math.sin(p * Math.PI), 0.72);
       }
     }
 
-    for (const shutter of this.eyeShutters) {
-      if (blinkAmount > 0.03) {
-        shutter.visible = true;
-        shutter.scale.y = Math.max(0.05, blinkAmount);
+    for (const pair of this.eyeShutters) {
+      if (!pair?.upperLid || !pair?.lowerLid) continue;
+      if (blinkAmount > 0.04) {
+        pair.upperLid.visible = true;
+        pair.lowerLid.visible = true;
+        // Hinged top & bottom curved lids close smoothly to meet cleanly with a thin cyber crease
+        pair.upperLid.scale.y = THREE.MathUtils.lerp(0.02, 1.01, blinkAmount);
+        pair.lowerLid.scale.y = THREE.MathUtils.lerp(0.02, 0.99, blinkAmount);
       } else {
-        shutter.visible = false;
+        pair.upperLid.visible = false;
+        pair.lowerLid.visible = false;
       }
     }
 
