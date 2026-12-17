@@ -49,8 +49,3 @@ if (quickForm && quickInput && quickResult && quickMsg) {
     window.owlAssistant?.notifyScanComplete({ level: res.level });
   });
 }
-
-// Open assistant button in hero/FAQ if present
-document.querySelectorAll('[data-open-owl-chat]').forEach((btn) => {
-  btn.addEventListener('click', () => window.owlAssistant?.open());
-});

@@ -8,6 +8,7 @@ import { storageService } from '../services/storage.service.js';
 import { authService } from '../services/auth.service.js';
 import { el } from '../utils/dom.js';
 import { showToast } from './toast.js';
+import { initPageTransitions } from '../animations/page-transitions.js';
 
 export function initAppShell({
   activePage,
@@ -15,6 +16,7 @@ export function initAppShell({
   pageSubtitle = '',
   headerExtra = null,
 } = {}) {
+  initPageTransitions();
   const sidebarMount = document.getElementById('app-sidebar-mount');
   const headerMount = document.getElementById('app-header-mount');
 
@@ -144,13 +146,6 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
       : null,
   ]);
 
-  const demoPill = el('span', {
-    className: 'hidden xl:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-sm text-primary shrink-0',
-  }, [
-    el('span', { className: 'w-2 h-2 rounded-full bg-primary animate-pulse' }),
-    el('span', { text: APP_CONFIG.demoBadgeText }),
-  ]);
-
   const notifBtn = el('button', {
     id: 'header-notif-btn',
     type: 'button',
@@ -215,7 +210,6 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
   ]);
 
   const rightGroup = el('div', { className: 'flex items-center gap-2.5 shrink-0' }, [
-    demoPill,
     headerExtra instanceof Node ? headerExtra : null,
     notifWrap,
     quickScanBtn,

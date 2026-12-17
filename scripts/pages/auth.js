@@ -3,11 +3,13 @@
  */
 
 import { APP_CONFIG } from '../../config/app.config.js';
+import { initPageTransitions } from '../../animations/page-transitions.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { showToast } from '../../components/toast.js';
 import { authService } from '../../services/auth.service.js';
 import { storageService } from '../../services/storage.service.js';
 
+initPageTransitions();
 initOwlAssistant({ pageId: 'auth' });
 
 const tabs = document.querySelectorAll('.auth-tab');

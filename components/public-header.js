@@ -4,8 +4,10 @@
 
 import { APP_CONFIG } from '../config/app.config.js';
 import { storageService } from '../services/storage.service.js';
+import { initPageTransitions } from '../animations/page-transitions.js';
 
 export function initPublicNavigation() {
+  initPageTransitions();
   const mobileBtn = document.getElementById('mobile-nav-btn');
   const mobileDrawer = document.getElementById('mobile-nav-drawer');
 

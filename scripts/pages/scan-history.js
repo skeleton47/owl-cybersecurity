@@ -189,14 +189,6 @@ function openScanDetail(scan) {
     title: scan.target,
     content: body,
     footerActions: [
-      {
-        label: 'اسأل بومة OWL عنها',
-        variant: 'secondary',
-        onClick: (close) => {
-          close();
-          window.owlAssistant?.open();
-        },
-      },
       { label: 'إغلاق', variant: 'primary' },
     ],
   });

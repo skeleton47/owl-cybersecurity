@@ -246,10 +246,6 @@ document.querySelectorAll('[data-voice-sample]').forEach((btn) => {
   });
 });
 
-document.getElementById('ask-owl-about-voice')?.addEventListener('click', () => {
-  window.owlAssistant?.open();
-});
-
 voiceFileInput?.addEventListener('change', () => {
   if (voiceFileInput.files?.[0]) handleAudioFile(voiceFileInput.files[0]);
 });

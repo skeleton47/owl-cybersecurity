@@ -205,10 +205,6 @@ document.querySelectorAll('[data-load-sample]').forEach((btn) => {
 
 analyzeBtn?.addEventListener('click', () => runAnalysis({ saveToHistory: true }));
 
-document.getElementById('ask-owl-about-msg')?.addEventListener('click', () => {
-  window.owlAssistant?.open();
-});
-
 fileInput?.addEventListener('change', () => {
   if (fileInput.files?.[0]) handleFileSelection(fileInput.files[0]);
 });
