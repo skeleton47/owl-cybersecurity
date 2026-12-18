@@ -4,6 +4,8 @@
  */
 
 import { extractUrls, parseDomain } from '../utils/validation.js';
+import { SUPABASE_CONFIG } from '../config/supabase.config.js';
+import { getSupabaseClient } from './supabase-client.js';
 import { dataService } from './data.service.js';
 import { authService } from './auth.service.js';
 
@@ -233,4 +235,41 @@ export function analyzeMessage({ text = '', url = '', fileInfo = null, saveToHis
   }
 
   return result;
+}
+
+/**
+ * Real Server-Side Analyzer via Supabase Edge Function (`analyze-content`).
+ * Performs IDN/Punycode homograph detection, Levenshtein typosquatting,
+ * live Cloudflare DoH DNS lookup, Egyptian Arabic fraud scoring, and RLS-enforced
+ * PostgreSQL persistence. Falls back gracefully to client heuristic preview if offline.
+ */
+export async function analyzeMessageServer({ text = '', url = '', fileInfo = null, saveToHistory = true, channel = 'other' } = {}) {
+  const { client } = await getSupabaseClient();
+  if (client) {
+    const { data: sessData } = await client.auth.getSession();
+    const token = sessData?.session?.access_token;
+    if (token) {
+      try {
+        const res = await fetch(`${SUPABASE_CONFIG.url}/functions/v1/analyze-content`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ text, url, fileInfo, saveToHistory, channel }),
+        });
+        const json = await res.json();
+        if (res.ok && json?.ok && json?.result) {
+          if (saveToHistory && json.scanId) {
+            window.dispatchEvent(new CustomEvent('owl:state-changed', { detail: { scanId: json.scanId } }));
+          }
+          return { ...json.result, scanId: json.scanId, engine: json.result.engine || 'server_heuristic_v1' };
+        }
+      } catch {
+        // Fall through transparently to client heuristic without faking server verdict
+      }
+    }
+  }
+  const fallback = analyzeMessage({ text, url, fileInfo, saveToHistory });
+  return { ...fallback, engine: 'heuristic_v1' };
 }

@@ -3,30 +3,24 @@
 Last updated: `2026-12-19`
 
 ## Overall Stage
-**Milestone 2 (Real Supabase PostgreSQL 17 + Real Auth + RLS + Edge Functions) LIVE & VERIFIED!** Moving next to **Milestone 3 (Custom SMTP via Resend for external real email delivery & Auth Redirect URLs)**.
+**Milestone 2 (Real Supabase PostgreSQL 17 + Real Auth + RLS + Edge Functions) LIVE & VERIFIED on GitHub Pages (`64a8d2c`)!**
+Server-side **`analyze-content`** and **`send-email`** Edge Functions are deployed (`ACTIVE`) — ready for Resend SMTP secrets and full live email roundtrip testing!
 
 ## Completed & Verified Live
-- [x] Full UI/UX platform in authentic Egyptian Arabic (`عامية مصرية`) with complete RTL layout across 10 pages + 3D Robotic Owl (`assets/models/owl-robot.glb`) + smooth PJAX soft navigation.
-- [x] Dedicated free (`$0/month`) Supabase project **`owl-cybersecurity`** (`psvgodgdpijktwygspnr`) provisioned in `skeleton47's Org` (`eu-central-1`, PostgreSQL `17.12.0`). Unrelated project `icpchue_live` untouched.
-- [x] 5 PostgreSQL migrations applied cleanly & synced locally in `supabase/migrations/`:
-  - `20261219000001_init_owl_schema.sql` (all 12 core entities + `org_department_metrics` + privacy-safe `org_department_threat_summary` view + `private` schema helpers + triggers + audit logs)
-  - `20261219000002_harden_indexes_and_profile_policy.sql` (covering FK indexes + consolidated `profiles_select_authorized` policy)
-  - `20261219000003_strict_profile_column_grants.sql` (column-level `UPDATE` allowlist blocking `email`/`email_verified`/`account_type` mutation)
-  - `20261219000004_strict_least_privilege_grants.sql` (revoked default Supabase write/truncate grants on `user_roles`, `security_audit_logs`, `org_department_metrics`, `notifications`)
-  - `20261219000005_fix_soft_delete_select_policy.sql` (fixed RLS soft-delete `UPDATE ... SET deleted_at = now()` visibility check)
-  - `20261219000006_fix_org_cascade_audit_trigger.sql` (fixed `ON DELETE CASCADE` audit FK on org deletion)
-- [x] Supabase Security Advisor: **`0` issues (`lints: []`)**. Performance Advisor: **`0` warnings** (only `unused_index` INFO on brand-new 0-row DB).
-- [x] Edge Function **`sessions`** deployed (`ACTIVE`, `verify_jwt: true`, `version: 1`) for listing/revoking caller's own active sessions.
-- [x] Live DB/HTTP/Browser Verification Passed:
-  - Anon HTTP `401` blocked on `scan_history`, `user_profiles`, `security_audit_logs`, `organizations`, `user_roles`.
-  - Unauthenticated Edge Function `/functions/v1/sessions` blocked (`401`).
-  - Invalid login blocked (`400`) and displays Egyptian Arabic error in live Chrome (`بيانات الدخول مش صحيحة، راجع الإيميل وكلمة المرور.`).
-  - Protected route guard redirects logged-out visitor from `dashboard.html` -> `auth.html?next=pages%2Fdashboard.html&reason=auth_required`.
-  - Full PostgreSQL RLS/RBAC/org-isolation test suite PASSED (`ALL_LIVE_RLS_RBAC_ORG_ISOLATION_TESTS_PASSED`) with `0` leftover synthetic rows.
-- [x] Frontend wired with **modern publishable key** (`sb_publishable_...`) and local vendored `@supabase/supabase-js v2.120.1` (`assets/vendor/supabase/supabase.js`).
+- [x] Full UI/UX platform in authentic Egyptian Arabic (`عامية مصرية`) with complete RTL layout across 10 pages + 3D Robotic Owl + smooth PJAX soft navigation.
+- [x] Dedicated free (`$0/month`) Supabase project **`owl-cybersecurity`** (`psvgodgdpijktwygspnr`, `eu-central-1`, PostgreSQL `17.12.0`).
+- [x] 6 hardened PostgreSQL migrations applied & synced locally (`supabase/migrations/`), **`0` Security Advisor issues**, **`0` Performance Advisor warnings**.
+- [x] Live GitHub Pages deployment (`https://skeleton47.github.io/owl-cybersecurity/`) verified: `dashboard.html` redirects unauthenticated user to `/pages/auth.html?next=pages%2Fdashboard.html&reason=auth_required`; invalid login hits real Supabase Auth and returns authentic Egyptian Arabic error with `0` console/network errors.
+- [x] Supabase Auth `Site URL` + `Redirect URLs` configured by user.
+- [x] **3 Deployed Edge Functions (`ACTIVE`)**:
+  - `sessions` (`verify_jwt: true`) — manage/revoke caller's own active sessions.
+  - `analyze-content` (`verify_jwt: true`) — real server-side phishing/message/URL analyzer (Punycode/IDN homograph, Levenshtein typosquatting, Cloudflare DoH DNS A/MX lookup, Egyptian Arabic fraud scoring, RLS-enforced PostgreSQL persistence).
+  - `send-email` (`verify_jwt: false`, fail-closed `standardwebhooks` signature verification) — branded Egyptian Arabic email dispatcher via Resend.
+- [x] Frontend `message-intelligence.html` / `message-intelligence.js` / `message-analyzer.service.js` wired to `analyze-content` Edge Function with honest engine badge.
 
 ## Pending Next Steps (1-by-1 with User)
-- [ ] **NEXT REQUIREMENT**: Set Auth `Site URL` + `Redirect URLs` in Supabase Dashboard and connect **Resend** (free tier: 3,000 emails/month) custom SMTP so verification & password-reset emails deliver to any external user email (currently Supabase built-in SMTP only sends to org-team addresses).
-- [ ] Complete live external-email signup -> verification link -> login -> reset password -> change password roundtrip once Resend/Redirect URLs are set.
-- [ ] Milestone 4: Real server-side URL/Message/Voice analyzers (Safe Browsing/VirusTotal, ASR, Gemini assistant).
+- [ ] **NEXT REQUIREMENT**: Create free **Resend** account (`resend.com`, 3,000 emails/month free), configure SMTP or `RESEND_API_KEY` + `SEND_EMAIL_HOOK_SECRET` directly inside Supabase Dashboard secrets/SMTP settings (**never** paste private secrets into chat!).
+- [ ] Complete live external-email signup → verification link → login → password reset → change password → server-side `analyze-content` authenticated roundtrip test.
+- [ ] Milestone 4 next: Voice ASR transcription + server-side threat reputation keys (Safe Browsing / VirusTotal).
+- [ ] Milestone 5: Authenticated Gemini AI Assistant Edge Function (`owl-assistant`).
 - [ ] Milestone 6: Optional TOTP MFA + HttpOnly cookie BFF deployment option.

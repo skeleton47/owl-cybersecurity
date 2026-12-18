@@ -7,7 +7,7 @@ import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
 import { enforceAuthGuard } from '../../services/auth-guard.js';
-import { analyzeMessage } from '../../services/message-analyzer.service.js';
+import { analyzeMessage, analyzeMessageServer } from '../../services/message-analyzer.service.js';
 import { getRiskMeta, formatFileSize } from '../../utils/format.js';
 import { el } from '../../utils/dom.js';
 
@@ -162,16 +162,28 @@ export function mountPage() {
       } else {
         clearInterval(activeTimer);
         activeTimer = null;
-        activeDoneTimeout = setTimeout(() => {
+        activeDoneTimeout = setTimeout(async () => {
+          if (unmounted) return;
+          const result = await analyzeMessageServer({ text, url, fileInfo: uploadedFileInfo, saveToHistory });
           if (unmounted) return;
           if (scanProgress) scanProgress.hidden = true;
-          const result = analyzeMessage({ text, url, fileInfo: uploadedFileInfo, saveToHistory });
           applyResultToView(result);
+          const engineBadge = document.getElementById('risk-engine-badge');
+          if (engineBadge) {
+            engineBadge.textContent = result.engine === 'server_heuristic_v1'
+              ? 'تحليل خادم فعلي (DNS + Typosquatting)'
+              : 'تحليل محلي (محاكاة ذكية)';
+          }
           scanning = false;
           if (analyzeBtn) analyzeBtn.disabled = false;
-          showToast('تم التحليل! النتيجة اتحفظت في سجل الفحوصات.', 'success');
+          showToast(
+            result.engine === 'server_heuristic_v1' && saveToHistory
+              ? 'تم التحليل على السيرفر وحفظه في قاعدة البيانات!'
+              : 'تم التحليل بنجاح.',
+            'success'
+          );
           window.owlAssistant?.notifyScanComplete({ level: result.level });
-        }, 200);
+        }, 120);
       }
     }, 210);
   }

@@ -21,10 +21,10 @@
 - Upload branded Egyptian Arabic HTML templates (Signup Confirmation, Password Recovery, Security Notifications, Org Invite).
 - Verify real email delivery to external addresses and password-reset roundtrip.
 
-## Milestone 4 — Server-Side Cybersecurity Engines (Making Analysis Real)
-- Edge Function `analyze-url`: real URL normalization, redirect unshortening (SSRF-safe!), TLS metadata check, Google Safe Browsing / VirusTotal reputation lookup, brand-similarity scoring.
-- Edge Function `analyze-message`: server-side NLP/heuristic + optional Gemini structured scam classifier storing `analysis_engine` metadata cleanly.
-- Edge Function `analyze-voice`: secure signed audio upload, size/MIME/magic-byte validation, ASR Egyptian Arabic transcription, fraud-intent analysis, honest deepfake confidence scoring, automated audio deletion honoring `auto_delete_audio`.
+## Milestone 4 — Server-Side Cybersecurity Engines (Making Analysis Real) *(In Progress)*
+- [x] Edge Function `analyze-content`: SSRF-safe Cloudflare DoH DNS A/MX check, IDN/Punycode homograph detection, Levenshtein typosquatting against Egyptian brand domains, Egyptian Arabic fraud scoring, and RLS-enforced persistence.
+- [ ] Optional external threat-intelligence feeds (Google Safe Browsing / VirusTotal) wired via server-side Edge Function secrets.
+- [ ] Edge Function `analyze-voice`: secure signed audio upload, size/MIME/magic-byte validation, ASR Egyptian Arabic transcription, fraud-intent analysis, honest deepfake confidence scoring, automated audio deletion honoring `auto_delete_audio`.
 
 ## Milestone 5 — Real AI Assistant & Threat Intelligence
 - Edge Function `owl-assistant`: authenticated chat endpoint backed by Gemini API using the user's real DB scan context (respecting privacy & RLS) while keeping the 3D Owl speech bubble UI.
