@@ -26,9 +26,9 @@
 - [ ] Optional external threat-intelligence feeds (Google Safe Browsing / VirusTotal) wired via server-side Edge Function secrets.
 - [x] Edge Function `analyze-voice` v3 deployed & **verified live E2E** (`ACTIVE`, `verify_jwt: true`, `gemini-4-hydrogen`, `thinking_level: 'low'`, `90s` timeout, `store: false`): 12 MB limit, MIME allowlist + magic-byte validation (`400` verified on fake file), verbatim ASR transcription (`200` on real WAV), structured Egyptian Arabic fraud analysis (`95 high`), honest TTS/deepfake caveat, PostgreSQL persistence (`scan_history` + `audio_analysis` + `auto_deleted_at` + `scan.created` audit event).
 
-## Milestone 5 — Real AI Assistant & Threat Intelligence
-- Edge Function `owl-assistant`: authenticated chat endpoint backed by Gemini API using the user's real DB scan context (respecting privacy & RLS) while keeping the 3D Owl speech bubble UI.
-- Real aggregated threat intelligence campaigns table fed from anonymized opted-in high-risk detections.
+## Milestone 5 — Real AI Assistant & Threat Intelligence *(In Progress)*
+- [x] Edge Function `owl-assistant` v1 deployed & **verified live E2E** (`ACTIVE`, `verify_jwt: true`, `gemini-3.5-flash-lite`, `thinking_level: 'minimal'`, `store: false`): authenticated Egyptian Arabic chat (`1.1–1.8s` latency), RLS-enforced latest-5 scan context from PostgreSQL, prompt-injection defense, allowlisted `suggested_route` links, XSS-safe rendering, transparent signed-out guest mode on `index.html`.
+- [ ] Real aggregated threat intelligence campaigns table fed from anonymized opted-in high-risk detections.
 
 ## Milestone 6 — Enterprise Hardening, MFA & HttpOnly Cookie BFF
 - Optional TOTP Multi-Factor Authentication (Supabase Auth MFA).

@@ -1,14 +1,36 @@
 /**
- * OWL (بومة) Egyptian Arabic AI Assistant Service (Demo Layer).
- * Clearly marked as an interactive local simulation with zero fake remote claims.
+ * OWL (بومة) Egyptian Arabic AI Assistant Service.
+ * - Authenticated users: REAL server-side Gemini AI (`owl-assistant` Edge Function, `gemini-3.5-flash-lite`, `store: false`)
+ *   with live RLS-enforced context from the caller's latest PostgreSQL scans.
+ * - Guests (signed out on public homepage): transparent local helper with clear sign-in guidance.
  */
 
 import { APP_CONFIG } from '../config/app.config.js';
+import { SUPABASE_CONFIG } from '../config/supabase.config.js';
+import { getSupabaseClient } from './supabase-client.js';
 import { analyzeMessage } from './message-analyzer.service.js';
-import { dataService } from './data.service.js';
-import { authService } from './auth.service.js';
 import { extractUrls } from '../utils/validation.js';
 import { getRiskMeta } from '../utils/format.js';
+
+const ROUTE_ACTIONS = {
+  messageIntel: { label: 'افتح تحليل الرسائل والروابط', href: APP_CONFIG.routes.messageIntel },
+  voiceIntel: { label: 'افتح تحليل التسجيلات الصوتية', href: APP_CONFIG.routes.voiceIntel },
+  scanHistory: { label: 'اعرض سجل الفحوصات كله', href: APP_CONFIG.routes.scanHistory },
+  dashboard: { label: 'افتح لوحة التحكم', href: APP_CONFIG.routes.dashboard },
+  threatIntel: { label: 'افتح استخبارات التهديدات', href: APP_CONFIG.routes.threatIntel },
+  settings: { label: 'افتح الإعدادات', href: APP_CONFIG.routes.settings },
+};
+
+export async function isOwlAiLiveAvailable() {
+  try {
+    const { client } = await getSupabaseClient();
+    if (!client) return false;
+    const { data } = await client.auth.getSession();
+    return Boolean(data?.session?.access_token);
+  } catch {
+    return false;
+  }
+}
 
 export const OWL_WELCOME_MESSAGE =
   'أهلاً بيك! أنا بومة OWL 🦉\nموجودة هنا عشان أساعدك تكتشف أي محاولة نصب أو احتيال.\nتحب نبدأ بفحص رسالة ولا تسجيل صوتي؟';
@@ -22,15 +44,67 @@ export const OWL_SUGGESTED_QUESTIONS = [
   'إزاي أفحص فويس نوت مشبوه؟',
 ];
 
-export async function askOwlAssistant(query, { pageId = 'home' } = {}) {
+export async function askOwlAssistant(query, { pageId = 'home', history = [] } = {}) {
   const clean = String(query || '').trim();
   const q = clean.toLowerCase();
 
-  // Simulated natural thinking delay
-  const delayMs = 650 + Math.min(600, clean.length * 12);
+  // Try REAL server-side Gemini AI when the user has an active Supabase session
+  try {
+    const { client } = await getSupabaseClient();
+    const { data: sessData } = client ? await client.auth.getSession() : { data: null };
+    const token = sessData?.session?.access_token;
+
+    if (token) {
+      const safeHistory = Array.isArray(history)
+        ? history.slice(-8).map((h) => ({
+            role: h?.role === 'user' ? 'user' : 'assistant',
+            text: String(h?.text || '').slice(0, 700),
+          }))
+        : [];
+
+      const res = await fetch(`${SUPABASE_CONFIG.url}/functions/v1/owl-assistant`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          message: clean.slice(0, 2000),
+          pageId,
+          history: safeHistory,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok || !json?.reply) {
+        return {
+          text: json?.error || 'تعذر الوصول لمساعد بومة الذكي حالياً. جرّب تاني بعد لحظات.',
+          mood: 'alert',
+          engine: 'error',
+          live: false,
+        };
+      }
+      return {
+        text: String(json.reply),
+        action: ROUTE_ACTIONS[json.suggested_route] || null,
+        mood: json.mood === 'alert' ? 'alert' : 'speaking',
+        engine: String(json.engine || 'gemini-3.5-flash-lite'),
+        live: true,
+      };
+    }
+  } catch {
+    return {
+      text: 'تعذر الاتصال بخدمة المساعد الذكي على السيرفر. راجع الإنترنت وجرّب تاني.',
+      mood: 'alert',
+      engine: 'error',
+      live: false,
+    };
+  }
+
+  // Signed-out guest mode (public homepage): transparent local helper
+  const delayMs = 350 + Math.min(350, clean.length * 8);
   await new Promise((resolve) => setTimeout(resolve, delayMs));
 
-  // 1. Check if user pasted a URL or long suspicious SMS directly into the chat
+  // 1. Check if guest pasted a URL or long suspicious SMS directly into the chat
   const urls = extractUrls(clean);
   const looksLikeMessageScan =
     urls.length > 0 ||
@@ -41,41 +115,23 @@ export async function askOwlAssistant(query, { pageId = 'home' } = {}) {
     const risk = getRiskMeta(analysis.level);
     return {
       text:
-        `فحصتلك الكلام ده سريعاً (محاكاة ذكية):\n` +
+        `فحصتلك الكلام ده مبدئياً (وضع زائر محلي — سجل دخولك للتحليل الكامل بـ Gemini وفحص DNS):\n` +
         `• التقييم: ${risk.label} (نسبة اشتباه ${analysis.score}%)\n` +
         `• السبب الرئيسي: ${analysis.reasons[0]}\n` +
         `• نصيحتي ليك: ${analysis.advice}`,
-      action: { label: 'افتح صفحة فحص الرسائل للتفاصيل الكاملة', href: APP_CONFIG.routes.messageIntel },
+      action: { label: 'سجل دخولك عشان تفحص كامل', href: APP_CONFIG.routes.auth },
       mood: analysis.level === 'high' ? 'alert' : 'speaking',
+      live: false,
     };
   }
 
-  // 2. Explain user's latest REAL scan result from PostgreSQL
+  // 2. Guests have no scan history yet — guide them straight to sign in
   if (q.includes('آخر') || q.includes('اخر') || q.includes('نتيجة') || q.includes('تحليل') || q.includes('فحص عندي')) {
-    if (!authService.isConfigured()) {
-      return {
-        text: 'قاعدة البيانات لسه مش متوصلة بحسابك الحقيقي، فمفيش سجل فحوصات محفوظ دلوقتي. الصقلي نص أي رسالة أو لينك هنا وهفحصهولك فوراً!',
-        mood: 'speaking',
-      };
-    }
-    const scanRes = await dataService.getScans({ page: 1, pageSize: 1 });
-    const last = scanRes.ok ? scanRes.items?.[0] : null;
-    if (!last) {
-      return {
-        text: 'لسه مفيش عمليات فحص مسجلة في حسابك! ابعتلي نص رسالة أو جرّب تفحص لينك أو فويس نوت وهشرحلك النتيجة فوراً.',
-        action: { label: 'ابدأ فحص رسالة دلوقتي', href: APP_CONFIG.routes.messageIntel },
-        mood: 'speaking',
-      };
-    }
-    const risk = getRiskMeta(last.risk_level);
     return {
-      text:
-        `بص يا سيدي، آخر فحص في حسابك كان (${last.type_label}) لـ "${last.target_summary}":\n` +
-        `• النتيجة: ${risk.label} (${last.risk_score}%)\n` +
-        `• ليه صنفناه كده: ${last.headline}\n` +
-        `• التصرف الصح: ${last.advice || ''}`,
-      action: { label: 'اعرض سجل الفحوصات كله', href: APP_CONFIG.routes.scanHistory },
+      text: 'سجّل دخولك الأول عشان بومة تقدر تشوف آخر فحوصات حسابك الحقيقية وتشرحهالك بالذكاء الاصطناعي (Gemini)!',
+      action: { label: 'تسجيل الدخول / إنشاء حساب', href: APP_CONFIG.routes.auth },
       mood: 'speaking',
+      live: false,
     };
   }
 
@@ -161,7 +217,9 @@ export async function askOwlAssistant(query, { pageId = 'home' } = {}) {
         : 'ممكن تلصقلي هنا أي رسالة أو لينك شاكك فيه، أو تسألني عن الفحص الصوتي، أو تقولي أشرحلك آخر فحص عندك.';
 
   return {
-    text: `أنا معاك (وضع العرض التجريبي Demo). ${pageHint}`,
+    text: `أنا في وضع الزائر المحلي دلوقتي. ${pageHint} وسجّل دخولك عشان تتكلم مع الذكاء الاصطناعي الحقيقي (Gemini) ويفهم سجل فحوصاتك.`,
+    action: { label: 'سجّل دخولك للـ AI الحقيقي', href: APP_CONFIG.routes.auth },
     mood: 'speaking',
+    live: false,
   };
 }

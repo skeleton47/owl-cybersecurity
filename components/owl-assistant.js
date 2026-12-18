@@ -4,7 +4,7 @@
  */
 
 import { Owl3DScene } from '../animations/owl-3d-scene.js';
-import { askOwlAssistant, OWL_SUGGESTED_QUESTIONS, OWL_WELCOME_MESSAGE } from '../services/assistant.service.js';
+import { askOwlAssistant, isOwlAiLiveAvailable, OWL_SUGGESTED_QUESTIONS, OWL_WELCOME_MESSAGE } from '../services/assistant.service.js';
 import { storageService } from '../services/storage.service.js';
 import { el } from '../utils/dom.js';
 import { showToast } from './toast.js';
@@ -76,8 +76,18 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
   const modalStatusText = el('span', {
     id: 'owl-ai-status-text',
     className: 'font-body text-body-sm text-cyber-blue',
-    text: 'بتتكلم معاك دلوقتي (Demo)',
+    text: 'جاري التحقق من الاتصال...',
   });
+
+  async function refreshAiStatusLabel() {
+    const isLive = await isOwlAiLiveAvailable();
+    if (!isBusy) {
+      modalStatusText.textContent = isLive
+        ? 'بتتكلم معاك فعلياً (Gemini)'
+        : 'وضع الزائر — سجل دخولك للـ AI';
+    }
+    return isLive;
+  }
 
   const maximizeBtn = el('button', {
     id: 'owl-ai-maximize',
@@ -203,14 +213,25 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     bubble.appendChild(document.createTextNode(text));
 
     if (action && action.href && action.label) {
-      const link = el('a', {
-        href: action.href,
-        className: 'mt-2 inline-flex items-center gap-1 text-cyber-blue hover:text-primary font-label text-label-sm underline',
-      }, [
-        el('span', { text: action.label }),
-        el('span', { className: 'material-symbols-outlined text-[15px]', 'aria-hidden': 'true', text: 'arrow_back' }),
-      ]);
-      bubble.appendChild(el('div', {}, [link]));
+      let safeHref = null;
+      try {
+        const parsed = new URL(action.href, window.location.href);
+        if (parsed.origin === window.location.origin && (parsed.protocol === 'https:' || parsed.protocol === 'http:')) {
+          safeHref = parsed.href;
+        }
+      } catch {
+        safeHref = null;
+      }
+      if (safeHref) {
+        const link = el('a', {
+          href: safeHref,
+          className: 'mt-2 inline-flex items-center gap-1 text-cyber-blue hover:text-primary font-label text-label-sm underline',
+        }, [
+          el('span', { text: action.label }),
+          el('span', { className: 'material-symbols-outlined text-[15px]', 'aria-hidden': 'true', text: 'arrow_back' }),
+        ]);
+        bubble.appendChild(el('div', {}, [link]));
+      }
     }
 
     messagesBox.appendChild(bubble);
@@ -252,6 +273,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
 
     if (open) {
       modal.hidden = false;
+      refreshAiStatusLabel();
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           modal.classList.add('is-visible');
@@ -298,6 +320,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     const text = String(rawText || '').trim();
     if (!text || isBusy) return;
 
+    const priorHistory = storageService.getChatHistory().slice(-8);
     isBusy = true;
     sendBtn.disabled = true;
     appendBubble('user', text);
@@ -311,12 +334,21 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
     owlScene?.setState('thinking');
 
     try {
-      const reply = await askOwlAssistant(text, { pageId: currentPageId });
+      const reply = await askOwlAssistant(text, { pageId: currentPageId, history: priorHistory });
       typingRow.hidden = true;
       appendBubble('assistant', reply.text, reply.action || null);
-      persistMessage('assistant', reply.text, reply.action || null);
+      if (reply.engine !== 'error') {
+        persistMessage('assistant', reply.text, reply.action || null);
+      }
 
-      modalStatusText.textContent = 'بتتكلم معاك دلوقتي (Demo)';
+      modalStatusText.textContent = reply.live
+        ? 'بتتكلم معاك فعلياً (Gemini)'
+        : reply.engine === 'error'
+          ? 'حصل خطأ مؤقت'
+          : 'وضع الزائر — سجل دخولك للـ AI';
+      if (reply.mood === 'alert') {
+        owlScene?.triggerInteraction();
+      }
       owlScene?.setState('speaking');
       setTimeout(() => {
         if (isOpen && !isBusy) owlScene?.setState('idle');
@@ -329,6 +361,7 @@ export function initOwlAssistant({ pageId = 'home' } = {}) {
 
   // --- Event wiring ---
   renderHistory();
+  refreshAiStatusLabel();
 
   owlTriggerBtn.addEventListener('click', () => {
     owlScene?.triggerInteraction();
