@@ -3,6 +3,8 @@
  * Supports real uploaded audio playback AND built-in Egyptian fraud scenario samples.
  */
 
+import { SUPABASE_CONFIG } from '../config/supabase.config.js';
+import { getSupabaseClient } from './supabase-client.js';
 import { dataService } from './data.service.js';
 import { authService } from './auth.service.js';
 
@@ -129,4 +131,55 @@ export function analyzeVoiceInput({ sampleId = 'scam_bank', customFile = null, s
   }
 
   return result;
+}
+
+/**
+ * Real Server-Side Voice ASR & Egyptian Arabic Fraud Analysis via
+ * Supabase Edge Function (`analyze-voice`) backed by `gemini-4-hydrogen`.
+ * Zero audio persistence: audio bytes are discarded immediately after inference.
+ * NEVER fakes a real transcript if unconfigured or unreachable!
+ */
+export async function analyzeVoiceServer({ file, saveToHistory = true } = {}) {
+  if (!file) {
+    return { ok: false, error: 'اختار ملف صوتي الأول قبل ما تدوس تحليل.' };
+  }
+  if (file.size > 12 * 1024 * 1024) {
+    return { ok: false, error: 'حجم التسجيل أكبر من 12MB — اختار ملف أصغر أو مضغوط.' };
+  }
+
+  const { client } = await getSupabaseClient();
+  if (!client) {
+    return { ok: false, error: 'قاعدة البيانات مش متوصلة حالياً.' };
+  }
+  const { data: sessData } = await client.auth.getSession();
+  const token = sessData?.session?.access_token;
+  if (!token) {
+    return { ok: false, error: 'لازم تسجل دخولك الأول عشان تستخدم تحليل الصوت الحقيقي.' };
+  }
+
+  const form = new FormData();
+  form.append('audio', file);
+  form.append('saveToHistory', saveToHistory ? 'true' : 'false');
+
+  try {
+    const res = await fetch(`${SUPABASE_CONFIG.url}/functions/v1/analyze-voice`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    });
+    const json = await res.json();
+    if (!res.ok || !json?.ok || !json?.result) {
+      return {
+        ok: false,
+        unconfigured: Boolean(json?.unconfigured),
+        error: json?.error || 'تعذر تحليل التسجيل الصوتي حالياً.',
+      };
+    }
+    if (saveToHistory && json.scanId) {
+      window.dispatchEvent(new CustomEvent('owl:state-changed', { detail: { scanId: json.scanId } }));
+    }
+    return { ok: true, scanId: json.scanId, result: json.result };
+  } catch {
+    return { ok: false, error: 'تعذر الاتصال بخدمة تحليل الصوت على السيرفر. راجع الإنترنت وحاول تاني.' };
+  }
 }

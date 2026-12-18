@@ -40,7 +40,7 @@
         <article id="voice-dropzone" class="lg:col-span-5 bg-surface-container border-2 border-dashed border-outline-variant rounded-lg p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-md transition-colors">
           <span class="material-symbols-outlined text-display-lg-mobile text-primary" aria-hidden="true">audio_file</span>
           <h2 class="font-headline text-headline-sm text-on-surface">اسحب التسجيل الصوتي هنا أو اختار ملف</h2>
-          <p class="font-body text-body-sm text-on-surface-variant">الصيغ المدعومة: MP3, WAV, M4A, OGG (حد أقصى 25MB)</p>
+          <p class="font-body text-body-sm text-on-surface-variant">الصيغ المدعومة: MP3, WAV, M4A, OGG, WebM, AAC, FLAC (حد أقصى 12MB — يُحذف فوراً بعد التحليل)</p>
           <input id="voice-file" type="file" accept="audio/*" class="text-body-sm text-on-surface-variant max-w-full cursor-pointer">
         </article>
 
@@ -100,7 +100,10 @@
         <article class="lg:col-span-6 bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md min-w-0">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-headline text-headline-sm text-on-surface">النص المستخرج من التسجيل (مصري)</h3>
-            <span id="voice-status-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">نمط احتيال واضح</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="voice-engine-badge" class="font-mono text-label-sm text-on-surface-variant">عينة تجريبية</span>
+              <span id="voice-status-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">نمط احتيال واضح</span>
+            </div>
           </div>
           <blockquote id="voice-transcript" class="bg-surface-container-lowest border border-outline-variant rounded-md p-gutter-md font-body text-body-md text-on-surface leading-relaxed"></blockquote>
           <div id="voice-indicators-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm"></div>
@@ -112,7 +115,7 @@
             <h3 class="font-headline text-headline-sm text-on-surface">الفصل بين نمط الاحتيال والتزييف الصوتي (Deepfake)</h3>
             <div class="p-gutter-md rounded-md bg-surface-container-lowest border border-outline-variant flex flex-col gap-gutter-xs">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-label text-label-lg text-on-surface">احتمالية التزييف الصوتي (نموذج تجريبي)</span>
+                <span id="voice-deepfake-title" class="font-label text-label-lg text-on-surface">احتمالية التزييف الصوتي (تقدير حذر)</span>
                 <span id="voice-deepfake-score" class="font-label text-title-md text-tertiary-container tabular-nums">38% — غير حاسم</span>
               </div>
               <p id="voice-deepfake-note" class="font-body text-body-sm text-on-surface-variant"></p>

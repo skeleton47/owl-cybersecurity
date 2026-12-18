@@ -24,7 +24,8 @@
 ## Milestone 4 — Server-Side Cybersecurity Engines (Making Analysis Real) *(In Progress)*
 - [x] Edge Function `analyze-content`: SSRF-safe Cloudflare DoH DNS A/MX check, IDN/Punycode homograph detection, Levenshtein typosquatting against Egyptian brand domains, Egyptian Arabic fraud scoring, and RLS-enforced persistence.
 - [ ] Optional external threat-intelligence feeds (Google Safe Browsing / VirusTotal) wired via server-side Edge Function secrets.
-- [ ] Edge Function `analyze-voice`: secure signed audio upload, size/MIME/magic-byte validation, ASR Egyptian Arabic transcription, fraud-intent analysis, honest deepfake confidence scoring, automated audio deletion honoring `auto_delete_audio`.
+- [x] Edge Function `analyze-voice` v1 deployed (`ACTIVE`, `verify_jwt: true`, `gemini-4-hydrogen`, `store: false`): 12 MB limit, MIME allowlist + magic-byte validation, Egyptian Arabic ASR transcription, structured fraud-intent analysis, honest deepfake confidence caveats, in-memory processing with `auto_deleted_at` timestamp, fail-closed `503` until `GEMINI_API_KEY` secret is configured.
+- [ ] Add `GEMINI_API_KEY` in Supabase Edge Function Secrets and run live authenticated audio upload E2E test.
 
 ## Milestone 5 — Real AI Assistant & Threat Intelligence
 - Edge Function `owl-assistant`: authenticated chat endpoint backed by Gemini API using the user's real DB scan context (respecting privacy & RLS) while keeping the 3D Owl speech bubble UI.

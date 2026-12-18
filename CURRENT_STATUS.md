@@ -13,15 +13,14 @@ Last updated: `2026-12-19`
   - Anon HTTP blocked (`401`) on all exposed tables; unauthenticated Edge Function calls blocked (`401`); `send-email` fail-closed (`500`).
   - Full RLS / RBAC / Org1-vs-Org2 isolation / privilege-escalation / column-grant / soft-delete / cascade-delete suite PASSED (`0` leftover test rows).
   - Real `security_audit_logs` populated (`scan.created`, `scan.deleted`).
-- [x] **Real Server-Side Analysis (`analyze-content` v2)**:
-  - InstaPay phishing → `98` (`high`), persisted to PostgreSQL and read back via PostgREST + RLS.
-  - Levenshtein typosquatting (`instapey.eg`) → `66` (`high`, flagged `InstaPay` impersonation).
-  - Punycode/IDN homograph (`xn--instapy-jva.eg`) → flagged `حروف مموهة (Homograph)`.
-  - Official domain (`myfawry.com`) → `8` (`safe`).
+- [x] **Real Server-Side Analysis (`analyze-content` v2 & `analyze-voice` v1)**:
+  - `analyze-content` v2: InstaPay phishing → `98` (`high`), Levenshtein typosquatting (`instapey.eg`) → `66` (`high`), Punycode/IDN homograph (`xn--instapy-jva.eg`) → flagged, Official domain (`myfawry.com`) → `8` (`safe`), persisted to PostgreSQL under RLS.
+  - `analyze-voice` v1 (`ACTIVE`, `verify_jwt: true`, `gemini-4-hydrogen` via Gemini Interactions API `v1beta/interactions` with `store: false`): strict 12 MB cap, MIME allowlist + magic-byte validation, in-memory processing (`auto_deleted_at` populated in `audio_analysis`), fail-closed `503` without `GEMINI_API_KEY`, XSS-safe frontend rendering (`renderSafeHighlightedTranscript` + `textContent`). CORS (`204`) & Auth gates (`401`) verified live.
 - [x] **GitHub Pages Live Site (`https://skeleton47.github.io/owl-cybersecurity/`)**:
-  - Build `99ce6d4` = `status: built`.
+  - Real auth pages live (including both link & 6-digit OTP copy in `pages/auth.html`, `confirm-signup.html` template ready in `supabase/templates/`).
   - Logged-out `dashboard.html` redirects to `/pages/auth.html?next=pages%2Fdashboard.html&reason=auth_required`.
-- [x] **Supabase Auth URLs & Resend Custom SMTP**: Configured by user in Dashboard.
-- [ ] **Remaining manual verification (user inbox)**: Register your real account on `pages/auth.html`, click the confirmation link delivered by Resend, test forgot-password recovery email link, and confirm password reset works end-to-end.
+- [x] **Supabase Auth URLs & Resend Custom SMTP**: Configured by user in Dashboard (confirmed confirmation email delivered!).
+- [ ] **Active Setup Step (Voice ASR)**: Add `GEMINI_API_KEY` in Supabase Dashboard → Edge Functions → Secrets (`https://supabase.com/dashboard/project/psvgodgdpijktwygspnr/functions/secrets`) so `analyze-voice` runs live Egyptian Arabic transcription + fraud scoring. Once set, run live audio upload E2E test.
+- [ ] **Remaining manual verification (user inbox)**: Paste `supabase/templates/confirm-signup.html` into Supabase Auth email template if not done yet (so the 6-digit OTP appears alongside the link), then test forgot-password recovery link.
 - [ ] **Security Advisor Note**: `auth_leaked_password_protection` (HaveIBeenPwned check) is currently disabled (available in Supabase Dashboard > Auth > Password Security — Pro plan feature). Zero schema/RLS/table security lints!
-- [ ] **Next Milestones**: External threat feeds (Google Safe Browsing / VirusTotal keys), Voice ASR/Deepfake backend, Gemini AI Assistant Edge Function, optional TOTP MFA & HttpOnly cookie BFF server option.
+- [ ] **Next Milestones**: Live `analyze-voice` E2E verification, external threat feeds (Google Safe Browsing / VirusTotal keys), Gemini AI Assistant Edge Function, optional TOTP MFA & HttpOnly cookie BFF server option.
