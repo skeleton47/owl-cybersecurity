@@ -6,6 +6,7 @@ import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
+import { enforceAuthGuard } from '../../services/auth-guard.js';
 import { REPORTS_CATALOG } from '../../services/reports.service.js';
 import { el } from '../../utils/dom.js';
 import { copyText, downloadBlob } from '../../utils/export.js';
@@ -17,6 +18,7 @@ export function mountPage() {
     pageSubtitle: 'وثائق أمنية جاهزة للمعاينة، الطباعة، التصدير، والمشاركة (عرض تجريبي)',
   });
   initOwlAssistant({ pageId: 'reports' });
+  enforceAuthGuard();
 
   const cardsGrid = document.getElementById('reports-grid');
   let selectedReport = REPORTS_CATALOG[0];

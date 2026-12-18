@@ -47,7 +47,7 @@ if (quickForm && quickInput && quickResult && quickMsg) {
       return;
     }
 
-    const res = analyzeMessage({ text: val, saveToHistory: true });
+    const res = analyzeMessage({ text: val, saveToHistory: false });
     const risk = getRiskMeta(res.level);
 
     quickResult.hidden = false;

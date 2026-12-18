@@ -5,9 +5,10 @@
  */
 
 import { APP_CONFIG } from '../config/app.config.js';
-import { storageService } from '../services/storage.service.js';
 import { authService } from '../services/auth.service.js';
+import { dataService } from '../services/data.service.js';
 import { el } from '../utils/dom.js';
+import { formatTimestamp } from '../utils/format.js';
 import { showToast } from './toast.js';
 import { initPageTransitions } from '../animations/page-transitions.js';
 
@@ -41,11 +42,15 @@ export function initAppShell({
 
   if (!window.__owlShellStateWired) {
     window.__owlShellStateWired = true;
-    window.addEventListener('owl:state-changed', () => {
+    const refreshHeader = () => {
       updateUserBadge();
       updateNotifBadge();
-    });
+    };
+    window.addEventListener('owl:state-changed', refreshHeader);
+    window.addEventListener('owl:auth-changed', refreshHeader);
   }
+  updateUserBadge();
+  updateNotifBadge();
 }
 
 function updateSidebarActive(activePage) {
@@ -115,11 +120,13 @@ function renderSidebar(mount, activePage) {
     closeMobileBtn,
   ]);
 
-  const logoutLink = el('a', {
-    href: APP_CONFIG.routes.auth,
-    className: 'flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container font-label text-label-lg transition-colors',
-    onClick: () => {
-      authService.logout();
+  const logoutLink = el('button', {
+    type: 'button',
+    className: 'w-full text-right flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-secondary hover:bg-surface-container font-label text-label-lg transition-colors',
+    onClick: async () => {
+      const res = await authService.logout();
+      showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+      window.location.href = APP_CONFIG.routes.auth;
     },
   }, [
     el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'logout' }),
@@ -170,9 +177,6 @@ function renderSidebar(mount, activePage) {
 }
 
 function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
-  const state = storageService.getState();
-  const unreadCount = (state.notifications || []).filter((n) => !n.read).length;
-
   const menuBtn = el('button', {
     id: 'sidebar-toggle',
     type: 'button',
@@ -202,9 +206,9 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
     el('span', { className: 'material-symbols-outlined text-title-md', 'aria-hidden': 'true', text: 'notifications' }),
     el('span', {
       id: 'header-notif-dot',
-      hidden: unreadCount === 0,
+      hidden: true,
       className: 'absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-secondary-container text-on-secondary-container font-mono text-[10px] flex items-center justify-center',
-      text: String(unreadCount),
+      text: '0',
     }),
   ]);
 
@@ -239,7 +243,6 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
     el('span', { text: 'فحص جديد' }),
   ]);
 
-  const userInitial = (state.user?.name || 'أ').trim().charAt(0);
   const userBadge = el('a', {
     href: APP_CONFIG.routes.settings,
     id: 'header-user-badge',
@@ -248,11 +251,11 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
     el('div', {
       'data-user-avatar': 'true',
       className: 'w-9 h-9 rounded-full bg-surface-container-high border border-primary flex items-center justify-center font-headline text-label-lg text-primary',
-      text: userInitial,
+      text: '؟',
     }),
     el('div', { className: 'flex flex-col' }, [
-      el('span', { 'data-user-name': 'true', className: 'font-label text-label-sm text-on-surface', text: state.user?.name || 'أحمد محمود' }),
-      el('span', { 'data-user-role': 'true', className: 'font-body text-body-sm text-on-surface-variant', text: state.user?.roleLabel || 'حساب مؤسسي' }),
+      el('span', { 'data-user-name': 'true', className: 'font-label text-label-sm text-on-surface', text: 'غير مسجل' }),
+      el('span', { 'data-user-role': 'true', className: 'font-body text-body-sm text-on-surface-variant', text: 'سجّل دخولك' }),
     ]),
   ]);
 
@@ -279,8 +282,12 @@ function renderTopHeader(mount, { pageTitle, pageSubtitle, headerExtra }) {
   mount.replaceWith(header);
 }
 
-function populateNotifications(dropdown) {
-  const { notifications } = storageService.getState();
+async function populateNotifications(dropdown) {
+  dropdown.innerHTML = '';
+  const loading = el('p', { className: 'py-4 text-center font-body text-body-sm text-on-surface-variant', text: 'بنحمّل التنبيهات...' });
+  dropdown.appendChild(loading);
+
+  const res = await dataService.getNotifications();
   dropdown.innerHTML = '';
 
   const head = el('div', { className: 'flex items-center justify-between border-b border-outline-variant pb-2' }, [
@@ -289,27 +296,38 @@ function populateNotifications(dropdown) {
       type: 'button',
       className: 'font-label text-label-sm text-primary hover:underline',
       text: 'تحديد الكل كمقروء',
-      onClick: () => {
-        storageService.markAllNotificationsRead();
-        populateNotifications(dropdown);
-        showToast('تمام، علمنا على كل التنبيهات كمقروءة.', 'success');
+      onClick: async () => {
+        const markRes = await dataService.markAllNotificationsRead();
+        if (markRes.ok) {
+          populateNotifications(dropdown);
+          showToast('تمام، علمنا على كل التنبيهات كمقروءة.', 'success');
+        } else {
+          showToast(markRes.error, 'error');
+        }
       },
     }),
   ]);
   dropdown.appendChild(head);
 
+  if (!res.ok) {
+    dropdown.appendChild(el('p', { className: 'py-4 text-center font-body text-body-sm text-on-surface-variant', text: res.error || 'تعذر تحميل التنبيهات.' }));
+    return;
+  }
+
+  const notifications = res.items || [];
   if (!notifications.length) {
     dropdown.appendChild(el('p', { className: 'py-4 text-center font-body text-body-sm text-on-surface-variant', text: 'مفيش تنبيهات جديدة دلوقتي.' }));
     return;
   }
 
   for (const n of notifications) {
+    const isRead = Boolean(n.read_at);
     const item = el('div', {
-      className: `p-2.5 rounded border ${n.read ? 'border-outline-variant bg-surface-container-low' : 'border-primary/50 bg-surface-container-high'} flex flex-col gap-1`,
+      className: `p-2.5 rounded border ${isRead ? 'border-outline-variant bg-surface-container-low' : 'border-primary/50 bg-surface-container-high'} flex flex-col gap-1`,
     }, [
       el('div', { className: 'flex items-center justify-between gap-2' }, [
         el('span', { className: 'font-label text-label-sm text-on-surface', text: n.title }),
-        el('span', { className: 'font-body text-[11px] text-on-surface-variant shrink-0', text: n.time }),
+        el('span', { className: 'font-body text-[11px] text-on-surface-variant shrink-0', text: formatTimestamp(n.created_at) }),
       ]),
       el('p', { className: 'font-body text-body-sm text-on-surface-variant', text: n.body }),
     ]);
@@ -317,22 +335,44 @@ function populateNotifications(dropdown) {
   }
 }
 
-function updateUserBadge() {
-  const { user } = storageService.getState();
+function getRoleArabicLabel(identity) {
+  const roles = identity?.roles || [];
+  if (roles.includes('platform_admin')) return 'مدير المنصة';
+  if (roles.includes('org_admin')) return 'مدير مؤسسة';
+  if (roles.includes('org_member')) return 'عضو مؤسسة';
+  return identity?.profile?.account_type === 'enterprise' ? 'حساب مؤسسي' : 'حساب فردي';
+}
+
+async function updateUserBadge() {
+  const identity = authService.getCachedIdentity() || (authService.isConfigured() ? await authService.getCurrentIdentity() : null);
   const av = document.querySelector('[data-user-avatar]');
   const nm = document.querySelector('[data-user-name]');
   const rl = document.querySelector('[data-user-role]');
-  if (av && user?.name) av.textContent = user.name.trim().charAt(0);
-  if (nm && user?.name) nm.textContent = user.name;
-  if (rl && user?.roleLabel) rl.textContent = user.roleLabel;
+  if (!identity?.ok || !identity.user) {
+    if (av) av.textContent = '؟';
+    if (nm) nm.textContent = authService.isConfigured() ? 'سجّل دخولك' : 'غير متصل بقاعدة البيانات';
+    if (rl) rl.textContent = authService.isConfigured() ? 'زائر' : 'إعداد مطلوب';
+    return;
+  }
+  const fullName = identity.profile?.full_name || identity.user.email || 'مستخدم OWL';
+  if (av) av.textContent = fullName.trim().charAt(0);
+  if (nm) nm.textContent = fullName;
+  if (rl) rl.textContent = getRoleArabicLabel(identity);
 }
 
-function updateNotifBadge() {
-  const { notifications } = storageService.getState();
-  const unreadCount = (notifications || []).filter((n) => !n.read).length;
+async function updateNotifBadge() {
   const dot = document.getElementById('header-notif-dot');
-  if (dot) {
-    dot.textContent = String(unreadCount);
-    dot.hidden = unreadCount === 0;
+  if (!dot) return;
+  if (!authService.isConfigured()) {
+    dot.hidden = true;
+    return;
   }
+  const res = await dataService.getNotifications();
+  if (!res.ok) {
+    dot.hidden = true;
+    return;
+  }
+  const unreadCount = (res.items || []).filter((n) => !n.read_at).length;
+  dot.textContent = String(unreadCount);
+  dot.hidden = unreadCount === 0;
 }

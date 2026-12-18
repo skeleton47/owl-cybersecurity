@@ -25,17 +25,20 @@
     <div id="app-header-mount"></div>
 
     <main class="p-4 sm:p-gutter-lg max-w-5xl w-full min-w-0 mx-auto flex flex-col gap-gutter-lg">
-      <!-- Profile & Password -->
+      <!-- Profile -->
       <form id="profile-form" novalidate class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-        <h2 class="font-headline text-headline-sm text-on-surface">بيانات الحساب والملف الشخصي</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-sm text-on-surface">بيانات الحساب والملف الشخصي</h2>
+          <span id="settings-roles-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high border border-primary/40 font-label text-label-sm text-primary">—</span>
+        </div>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
           <label class="flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-lg text-on-surface">الاسم</span>
-            <input id="settings-name" type="text" value="أحمد محمود" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <span class="font-label text-label-lg text-on-surface">الاسم بالكامل</span>
+            <input id="settings-name" type="text" placeholder="اسمك بالكامل" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
           </label>
           <label class="flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني</span>
-            <input id="settings-email" type="email" dir="ltr" value="ahmed@nilefintech.eg" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-mono-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني (موثق)</span>
+            <input id="settings-email" type="email" dir="ltr" readonly class="rounded bg-surface-container-low border border-outline-variant text-on-surface-variant px-gutter-md py-gutter-sm font-mono text-mono-md cursor-not-allowed">
           </label>
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-lg text-on-surface">اللغة المفضلة</span>
@@ -44,13 +47,31 @@
               <option value="en">English (قريباً)</option>
             </select>
           </label>
+        </div>
+        <button id="settings-profile-save" type="submit" class="self-start px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50">
+          حفظ بيانات الحساب
+        </button>
+      </form>
+
+      <!-- Change Password -->
+      <form id="password-form" novalidate class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-sm text-on-surface">تغيير كلمة المرور</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
           <label class="flex flex-col gap-gutter-xs">
-            <span class="font-label text-label-lg text-on-surface">تغيير كلمة المرور</span>
-            <input id="settings-password" type="password" dir="ltr" placeholder="كلمة مرور جديدة (اختياري)" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <span class="font-label text-label-lg text-on-surface">كلمة المرور الحالية</span>
+            <input id="settings-current-password" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••••••" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">كلمة المرور الجديدة</span>
+            <input id="settings-password" type="password" dir="ltr" autocomplete="new-password" placeholder="10 حروف وأرقام على الأقل" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">تأكيد الجديدة</span>
+            <input id="settings-password-confirm" type="password" dir="ltr" autocomplete="new-password" placeholder="اكتبها تاني للتأكيد" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
           </label>
         </div>
-        <button type="submit" class="self-start px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
-          حفظ التعديلات
+        <button id="settings-password-save" type="submit" class="self-start px-gutter-lg py-gutter-sm rounded bg-surface-container-high border border-primary/50 text-primary font-label text-label-lg hover:bg-primary/10 transition-colors disabled:opacity-50">
+          تحديث كلمة المرور
         </button>
       </form>
 
@@ -59,26 +80,38 @@
         <h2 class="font-headline text-headline-sm text-on-surface">إعدادات الإشعارات والخصوصية</h2>
         <label class="flex items-center justify-between gap-2 p-gutter-sm rounded bg-surface-container-low cursor-pointer">
           <span class="font-body text-body-md">تنبيهات فورية عند رصد رابط خطورة عالية</span>
-          <input id="pref-high-risk-alerts" type="checkbox" checked class="rounded text-primary-container focus:ring-primary">
+          <input id="pref-high-risk-alerts" type="checkbox" class="rounded text-primary-container focus:ring-primary">
         </label>
         <label class="flex items-center justify-between gap-2 p-gutter-sm rounded bg-surface-container-low cursor-pointer">
           <span class="font-body text-body-md">مسح الملفات الصوتية تلقائياً بعد انتهاء التحليل</span>
-          <input id="pref-auto-delete-audio" type="checkbox" checked class="rounded text-primary-container focus:ring-primary">
+          <input id="pref-auto-delete-audio" type="checkbox" class="rounded text-primary-container focus:ring-primary">
+        </label>
+        <label class="flex items-center justify-between gap-2 p-gutter-sm rounded bg-surface-container-low cursor-pointer">
+          <span class="font-body text-body-md">تنبيهات تسجيل الدخول من جهاز جديد</span>
+          <input id="pref-login-alerts" type="checkbox" class="rounded text-primary-container focus:ring-primary">
         </label>
         <div class="pt-gutter-sm border-t border-outline-variant flex flex-wrap items-center gap-gutter-sm">
           <button id="settings-wipe-history" type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high border border-secondary-container/60 text-secondary font-label text-label-sm hover:border-secondary transition-colors">
-            مسح سجل الفحوصات والمحادثات
-          </button>
-          <button id="settings-restore-demo" type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-sm hover:border-primary transition-colors">
-            استرجاع بيانات العرض التجريبية
+            مسح سجل الفحوصات المحفوظ
           </button>
         </div>
       </section>
 
       <!-- Active Sessions -->
       <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-        <h2 class="font-headline text-headline-sm text-on-surface">إدارة الجلسات النشطة</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-headline text-headline-sm text-on-surface">إدارة الجلسات النشطة</h2>
+          <button id="settings-logout-all" type="button" class="px-gutter-md py-gutter-xs rounded bg-surface-container-high border border-secondary-container/60 text-secondary font-label text-label-sm hover:border-secondary transition-colors">
+            تسجيل الخروج من جميع الأجهزة
+          </button>
+        </div>
         <div id="active-sessions-list" class="flex flex-col gap-gutter-sm"></div>
+      </section>
+
+      <!-- Security Audit Logs -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-sm text-on-surface">سجل الأمان الخاص بحسابك</h2>
+        <div id="audit-logs-list" class="flex flex-col gap-gutter-xs"></div>
       </section>
     </main>
   </div>

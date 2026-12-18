@@ -4,7 +4,8 @@
  */
 
 import { extractUrls, parseDomain } from '../utils/validation.js';
-import { storageService } from './storage.service.js';
+import { dataService } from './data.service.js';
+import { authService } from './auth.service.js';
 
 const OFFICIAL_BRAND_DOMAINS = {
   InstaPay: ['instapay.eg'],
@@ -182,18 +183,53 @@ export function analyzeMessage({ text = '', url = '', fileInfo = null, saveToHis
     advice,
   };
 
-  if (saveToHistory) {
-    storageService.addScan({
-      category: 'message',
-      typeLabel: domain ? 'رابط ورسالة' : 'رسالة نصية',
-      target: domain || cleanText.slice(0, 48) + (cleanText.length > 48 ? '...' : ''),
-      snippet: cleanText || cleanUrl,
-      level: result.level,
-      score: result.score,
-      explanation: result.headline,
-      reasons: result.reasons,
-      advice: result.advice,
-    });
+  if (saveToHistory && authService.isConfigured()) {
+    const scheme = cleanUrl
+      ? /^http:\/\//i.test(cleanUrl)
+        ? 'http'
+        : /^https:\/\//i.test(cleanUrl)
+          ? 'https'
+          : 'other'
+      : null;
+
+    dataService.createScanWithDetails({
+      scan: {
+        scanType: domain && !cleanText ? 'url' : 'message',
+        typeLabel: domain ? 'رابط ورسالة' : 'رسالة نصية',
+        targetSummary: domain || cleanText.slice(0, 80) + (cleanText.length > 80 ? '...' : ''),
+        snippet: cleanText || cleanUrl,
+        riskLevel: result.level,
+        riskScore: result.score,
+        headline: result.headline,
+        advice: result.advice,
+        analysisEngine: 'heuristic_v1',
+        isDemoSample: false,
+      },
+      messageDetail: cleanText
+        ? {
+            channel: 'other',
+            messageText: cleanText,
+            matchedPhrases: result.phrases,
+            reasons: result.reasons,
+            attachmentName: fileInfo?.name || null,
+            attachmentMime: null,
+            attachmentSizeBytes: fileInfo?.size ?? null,
+          }
+        : null,
+      urlDetail: domain
+        ? {
+            rawUrl: cleanUrl,
+            normalizedDomain: domain,
+            scheme,
+            sslStatus: result.sslStatus,
+            impersonatedBrand,
+            similarityLabel: result.similarity,
+            isShortener: URL_SHORTENERS.some((s) => domain === s || domain.endsWith(`.${s}`)),
+            isIpLiteral: /^\d{1,3}(\.\d{1,3}){3}$/.test(domain),
+            suspiciousTld: SUSPICIOUS_TLDS.some((tld) => domain.endsWith(tld)),
+          }
+        : null,
+    }).catch(() => {});
   }
 
   return result;

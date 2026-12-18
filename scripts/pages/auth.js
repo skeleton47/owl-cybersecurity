@@ -1,13 +1,16 @@
 /**
- * Authentication page controller.
+ * Production Authentication Page Controller.
+ * Connects directly to Supabase Auth (PKCE) with real email verification,
+ * password recovery, password reset, open-redirect protection, and honest
+ * backend-configuration feedback.
  */
 
-import { APP_CONFIG } from '../../config/app.config.js';
+import { APP_CONFIG, resolvePath } from '../../config/app.config.js';
 import { initPageTransitions } from '../../animations/page-transitions.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { showToast } from '../../components/toast.js';
 import { authService } from '../../services/auth.service.js';
-import { storageService } from '../../services/storage.service.js';
+import { sanitizeNextPath } from '../../utils/validation.js';
 
 initPageTransitions();
 initOwlAssistant({ pageId: 'auth' });
@@ -19,8 +22,16 @@ const feedbackBox = document.getElementById('auth-feedback');
 const feedbackText = document.getElementById('auth-feedback-text');
 const feedbackAction = document.getElementById('auth-feedback-action');
 const verifyEmailDisplay = document.getElementById('verify-email-display');
+const configBanner = document.getElementById('auth-config-banner');
+const configTitle = document.getElementById('auth-config-title');
+const configText = document.getElementById('auth-config-text');
 
-function showFeedback(ok, text, showDashboardLink = true) {
+const params = new URLSearchParams(window.location.search);
+const safeNextRel = sanitizeNextPath(params.get('next'), 'pages/dashboard.html');
+const safeNextUrl = resolvePath(safeNextRel);
+let pendingVerifyEmail = '';
+
+function showFeedback(ok, text, showDashboardLink = false) {
   if (!feedbackBox || !feedbackText) return;
   feedbackBox.hidden = false;
   feedbackBox.className = ok
@@ -29,7 +40,7 @@ function showFeedback(ok, text, showDashboardLink = true) {
   feedbackText.textContent = text;
   if (feedbackAction) {
     feedbackAction.hidden = !(ok && showDashboardLink);
-    feedbackAction.href = APP_CONFIG.routes.dashboard;
+    feedbackAction.href = safeNextUrl;
   }
 }
 
@@ -47,6 +58,12 @@ export function switchAuthTab(name) {
       : 'auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-lg hover:text-on-surface transition-colors';
   });
   if (feedbackBox) feedbackBox.hidden = true;
+}
+
+function setSubmitting(button, busy, idleLabel, busyLabel) {
+  if (!button) return;
+  button.disabled = busy;
+  button.textContent = busy ? busyLabel : idleLabel;
 }
 
 tabs.forEach((btn) => {
@@ -78,8 +95,7 @@ syncAccountTypeCards();
 // Password visibility toggles
 document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
   btn.addEventListener('click', () => {
-    const targetId = btn.dataset.togglePassword;
-    const input = document.getElementById(targetId);
+    const input = document.getElementById(btn.dataset.togglePassword);
     if (!input) return;
     const showing = input.type === 'text';
     input.type = showing ? 'password' : 'text';
@@ -88,32 +104,71 @@ document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
   });
 });
 
-// Form handlers
+// Honest configuration status check
+if (!authService.isConfigured() && configBanner && configTitle && configText) {
+  configBanner.className = 'bg-surface-container border border-tertiary-container rounded-md p-gutter-md flex flex-col gap-gutter-xs';
+  configTitle.className = 'font-label text-label-sm text-tertiary-container';
+  configTitle.textContent = 'في انتظار ربط قاعدة البيانات (Supabase)';
+  configText.textContent =
+    'نظام الدخول الحقيقي جاهز في الكود بس لسه مش متوصل بمشروع Supabase حي. مش هيتم استخدام أي تسجيل دخول وهمي لحد ما يتم توصيل المشروع.';
+}
+
+// Login Handler
 const loginForm = document.getElementById('panel-login');
-loginForm?.addEventListener('submit', (e) => {
+const loginBtn = document.getElementById('login-submit-btn');
+loginForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = authService.login({
-    email: document.getElementById('login-email')?.value,
-    password: document.getElementById('login-password')?.value,
-    remember: document.getElementById('login-remember')?.checked,
-  });
-  showFeedback(res.ok, res.ok ? res.message : res.error, true);
-  showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+  const email = document.getElementById('login-email')?.value || '';
+  const password = document.getElementById('login-password')?.value || '';
+
+  setSubmitting(loginBtn, true, 'ادخل على لوحة التحكم', 'بنتأكد من البيانات...');
+  const res = await authService.login({ email, password });
+  setSubmitting(loginBtn, false, 'ادخل على لوحة التحكم', 'بنتأكد من البيانات...');
+
+  if (res.ok) {
+    showFeedback(true, res.message, true);
+    showToast(res.message, 'success');
+    setTimeout(() => {
+      window.location.href = safeNextUrl;
+    }, 500);
+  } else {
+    showFeedback(false, res.error, false);
+    showToast(res.error, 'error');
+    if (res.needsVerification) {
+      pendingVerifyEmail = email.trim().toLowerCase();
+      if (verifyEmailDisplay) verifyEmailDisplay.textContent = pendingVerifyEmail;
+    }
+  }
 });
 
+// Register Handler
 const registerForm = document.getElementById('panel-register');
-registerForm?.addEventListener('submit', (e) => {
+const regBtn = document.getElementById('reg-submit-btn');
+registerForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const accountType = document.querySelector('input[name="account_type"]:checked')?.value || 'individual';
-  const res = authService.register({
-    accountType,
-    fullName: document.getElementById('reg-name')?.value,
-    email: document.getElementById('reg-email')?.value,
-    password: document.getElementById('reg-password')?.value,
-  });
+  const fullName = document.getElementById('reg-name')?.value || '';
+  const email = document.getElementById('reg-email')?.value || '';
+  const password = document.getElementById('reg-password')?.value || '';
+  const confirmPassword = document.getElementById('reg-password-confirm')?.value || '';
+  const acceptTerms = Boolean(document.getElementById('reg-accept-terms')?.checked);
+
+  setSubmitting(regBtn, true, 'اعمل الحساب وكمّل', 'بننشئ الحساب...');
+  const res = await authService.register({ accountType, fullName, email, password, confirmPassword, acceptTerms });
+  setSubmitting(regBtn, false, 'اعمل الحساب وكمّل', 'بننشئ الحساب...');
+
   if (res.ok) {
+    pendingVerifyEmail = res.email;
     if (verifyEmailDisplay) verifyEmailDisplay.textContent = res.email;
-    switchAuthTab('verify');
+    if (res.needsVerification) {
+      switchAuthTab('verify');
+      showFeedback(true, res.message, false);
+    } else {
+      showFeedback(true, res.message, true);
+      setTimeout(() => {
+        window.location.href = safeNextUrl;
+      }, 600);
+    }
     showToast(res.message, 'success');
   } else {
     showFeedback(false, res.error, false);
@@ -121,32 +176,99 @@ registerForm?.addEventListener('submit', (e) => {
   }
 });
 
-document.getElementById('resend-verify-code')?.addEventListener('click', () => {
-  showToast('بعتنالك كود تحقق جديد على بريدك الإلكتروني (عرض تجريبي).', 'info');
-});
-
-const forgotForm = document.getElementById('panel-forgot');
-forgotForm?.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const res = authService.sendRecoveryCode({
-    email: document.getElementById('forgot-email')?.value,
-  });
+// Resend Verification Email
+document.getElementById('resend-verify-code')?.addEventListener('click', async () => {
+  const email = pendingVerifyEmail || document.getElementById('reg-email')?.value || document.getElementById('login-email')?.value || '';
+  const res = await authService.resendVerificationEmail({ email });
   showFeedback(res.ok, res.ok ? res.message : res.error, false);
   showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
 });
 
+// Verify Email OTP
 const verifyForm = document.getElementById('panel-verify');
-verifyForm?.addEventListener('submit', (e) => {
+const verifyBtn = document.getElementById('verify-submit-btn');
+verifyForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const res = authService.verifyEmail({
-    code: document.getElementById('verify-code')?.value,
-  });
-  showFeedback(res.ok, res.ok ? res.message : res.error, true);
+  const email = pendingVerifyEmail || document.getElementById('reg-email')?.value || document.getElementById('login-email')?.value || '';
+  const code = document.getElementById('verify-code')?.value || '';
+
+  setSubmitting(verifyBtn, true, 'أكد البريد وافتح الحساب', 'بنتأكد من الكود...');
+  const res = await authService.verifyEmailOtp({ email, code });
+  setSubmitting(verifyBtn, false, 'أكد البريد وافتح الحساب', 'بنتأكد من الكود...');
+
+  showFeedback(res.ok, res.ok ? res.message : res.error, res.ok);
+  showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+  if (res.ok) {
+    setTimeout(() => {
+      window.location.href = safeNextUrl;
+    }, 600);
+  }
+});
+
+// Forgot Password Handler
+const forgotForm = document.getElementById('panel-forgot');
+const forgotBtn = document.getElementById('forgot-submit-btn');
+forgotForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('forgot-email')?.value || '';
+  setSubmitting(forgotBtn, true, 'ابعت رابط الاستعادة', 'بنبعت الرسالة...');
+  const res = await authService.sendPasswordReset({ email });
+  setSubmitting(forgotBtn, false, 'ابعت رابط الاستعادة', 'بنبعت الرسالة...');
+
+  showFeedback(res.ok, res.ok ? res.message : res.error, false);
   showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
 });
 
-// Sync initial email display
-const { user } = storageService.getState();
-if (verifyEmailDisplay && user?.email) {
-  verifyEmailDisplay.textContent = user.email;
+// Reset Password Handler (after clicking recovery link)
+const resetForm = document.getElementById('panel-reset');
+const resetBtn = document.getElementById('reset-submit-btn');
+resetForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const newPassword = document.getElementById('reset-password')?.value || '';
+  const confirmPassword = document.getElementById('reset-password-confirm')?.value || '';
+
+  setSubmitting(resetBtn, true, 'حفظ كلمة المرور الجديدة', 'بنحفظ كلمة المرور...');
+  const res = await authService.updatePassword({ newPassword, confirmPassword });
+  setSubmitting(resetBtn, false, 'حفظ كلمة المرور الجديدة', 'بنحفظ كلمة المرور...');
+
+  showFeedback(res.ok, res.ok ? res.message : res.error, res.ok);
+  showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+  if (res.ok) {
+    setTimeout(() => {
+      window.location.href = APP_CONFIG.routes.dashboard;
+    }, 800);
+  }
+});
+
+// Initialize mode / URL query feedback + real auth listener
+async function initAuthPageState() {
+  const mode = params.get('mode');
+  const reason = params.get('reason');
+
+  if (mode === 'reset') {
+    switchAuthTab('reset');
+  } else if (mode === 'verified') {
+    switchAuthTab('login');
+    showFeedback(true, 'تمام! تم تأكيد بريدك الإلكتروني بنجاح. تقدر تدخل دلوقتي.', false);
+  } else if (reason === 'auth_required') {
+    showFeedback(false, 'لازم تسجل دخولك الأول عشان تفتح الصفحة دي.', false);
+  } else if (reason === 'session_expired') {
+    showFeedback(false, 'انتهت جلسة تسجيل الدخول. سجل دخولك تاني.', false);
+  }
+
+  await authService.subscribeAuthChanges((event) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      switchAuthTab('reset');
+    }
+  });
+
+  // Redirect already authenticated user away from login/register (except password reset)
+  if (mode !== 'reset' && authService.isConfigured()) {
+    const identity = await authService.getCurrentIdentity();
+    if (identity.ok && identity.user && identity.emailVerified) {
+      window.location.replace(safeNextUrl);
+    }
+  }
 }
+
+initAuthPageState();

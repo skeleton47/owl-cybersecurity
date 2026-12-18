@@ -1,5 +1,6 @@
 /**
- * Dashboard page controller.
+ * Dashboard page controller — backed by REAL PostgreSQL queries per authenticated user.
+ * Zero hardcoded demo KPIs or fabricated scan records.
  */
 
 import { APP_CONFIG } from '../../config/app.config.js';
@@ -7,51 +8,74 @@ import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { openModal } from '../../components/modal.js';
-import { storageService } from '../../services/storage.service.js';
+import { enforceAuthGuard } from '../../services/auth-guard.js';
+import { dataService } from '../../services/data.service.js';
 import { el } from '../../utils/dom.js';
 import { formatTimestamp, getRiskMeta } from '../../utils/format.js';
 
-const WEEKLY_DATA = [
-  { day: 'السبت', count: 142, pct: 55, color: 'bg-primary-container', note: 'نشاط مستقر: 142 عملية فحص معظمها رسائل شحن وتأكيد طلبات.' },
-  { day: 'الأحد', count: 186, pct: 72, color: 'bg-primary-container', note: 'يوم الأحد سجل 186 فحص مع بداية ارتفاع رسائل البنوك الوهمية.' },
-  { day: 'الاتنين', count: 234, pct: 90, color: 'bg-secondary-container', note: 'يوم الاتنين سجل أعلى موجة محاولات تصيد باسم خدمة عملاء البنوك (234 فحص).' },
-  { day: 'التلات', count: 165, pct: 64, color: 'bg-primary-container', note: 'يوم التلات تراجعت المحاولات لـ 165 فحص بعد حظر النطاقات المبلّغ عنها.' },
-  { day: 'الأربع', count: 201, pct: 78, color: 'bg-tertiary-container', note: 'يوم الأربعاء رصدنا موجة فويس نوت بتطلب تحويلات طارئة (201 فحص).' },
-  { day: 'الخميس', count: 124, pct: 48, color: 'bg-primary-container', note: 'يوم الخميس 124 عملية فحص بمعدل خطورة متوسط.' },
-  { day: 'الجمعة', count: 94, pct: 36, color: 'bg-primary-container', note: 'يوم الجمعة أقل معدل فحوصات خلال الأسبوع (94 عملية).' },
-];
-
-function renderDashboard() {
-  const { scans } = storageService.getState();
-
-  // Combine baseline monthly demo stats with user's live scans added beyond initial seed
-  const extraScans = Math.max(0, scans.length - 6);
-  const totalScans = 1284 + extraScans;
-  const suspiciousMessages = 140 + scans.filter((s) => s.category === 'message' && s.level !== 'safe').length;
-  const voiceScans = 87 + scans.filter((s) => s.category === 'voice').length;
-  const highRisk = 32 + scans.filter((s) => s.level === 'high').length;
-
-  setText('kpi-total-scans', totalScans.toLocaleString('en-US'));
-  setText('kpi-suspicious-msgs', suspiciousMessages.toLocaleString('en-US'));
-  setText('kpi-voice-scans', voiceScans.toLocaleString('en-US'));
-  setText('kpi-high-risk', highRisk.toLocaleString('en-US'));
-
-  renderRiskBars(scans);
-  renderRecentScans(scans);
-}
+const DAY_NAMES = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 
 function setText(id, value) {
   const node = document.getElementById(id);
   if (node) node.textContent = value;
 }
 
-function renderWeeklyChart() {
+function updateBar(prefix, pct) {
+  const label = document.getElementById(`${prefix}-pct`);
+  const fill = document.getElementById(`${prefix}-bar`);
+  if (label) label.textContent = `${pct}%`;
+  if (fill) fill.style.width = `${pct}%`;
+}
+
+function buildWeeklyBuckets(scans) {
+  const now = new Date();
+  const buckets = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(now.getDate() - i);
+    buckets.push({
+      key: d.toISOString().slice(0, 10),
+      day: DAY_NAMES[d.getDay()],
+      count: 0,
+      highCount: 0,
+    });
+  }
+  const map = new Map(buckets.map((b) => [b.key, b]));
+  for (const s of scans) {
+    const k = String(s.created_at || '').slice(0, 10);
+    const b = map.get(k);
+    if (b) {
+      b.count++;
+      if (s.risk_level === 'high') b.highCount++;
+    }
+  }
+  const max = Math.max(1, ...buckets.map((b) => b.count));
+  return buckets.map((b) => ({
+    ...b,
+    pct: b.count > 0 ? Math.max(12, Math.round((b.count / max) * 100)) : 4,
+    color: b.highCount > 0 ? 'bg-secondary-container' : b.count > 0 ? 'bg-primary-container' : 'bg-surface-container-high',
+    note: b.count === 0
+      ? `يوم ${b.day}: مفيش عمليات فحص مسجلة.`
+      : `يوم ${b.day}: ${b.count} عملية فحص (${b.highCount} خطورة عالية).`,
+  }));
+}
+
+function renderWeeklyChart(scans) {
   const chart = document.getElementById('weekly-bar-chart');
   const noteEl = document.getElementById('weekly-chart-note');
   if (!chart) return;
   chart.innerHTML = '';
 
-  WEEKLY_DATA.forEach((item, index) => {
+  const buckets = buildWeeklyBuckets(scans);
+  if (noteEl) {
+    const total7 = buckets.reduce((a, b) => a + b.count, 0);
+    noteEl.textContent = total7 === 0
+      ? 'ابدأ أول فحص عشان يظهر نشاط حسابك خلال آخر 7 أيام.'
+      : `إجمالي نشاطك خلال آخر 7 أيام: ${total7} عملية فحص. اضغط على أي يوم للتفاصيل.`;
+  }
+
+  buckets.forEach((item, index) => {
     const col = el('button', {
       type: 'button',
       className: 'group flex flex-col items-center gap-gutter-xs h-full justify-end focus:outline-none',
@@ -65,7 +89,7 @@ function renderWeeklyChart() {
 
     const bar = el('div', {
       'data-bar-box': 'true',
-      className: `w-full ${item.color} rounded-t transition-all duration-200 group-hover:opacity-90 ${index === 2 ? 'ring-2 ring-primary' : ''}`,
+      className: `w-full ${item.color} rounded-t transition-all duration-200 group-hover:opacity-90 ${index === buckets.length - 1 ? 'ring-2 ring-primary' : ''}`,
       style: `height: ${item.pct}%`,
     });
 
@@ -80,89 +104,44 @@ function renderWeeklyChart() {
   });
 }
 
-function renderRiskBars(scans) {
-  const total = Math.max(1, scans.length);
-  const safeCount = scans.filter((s) => s.level === 'safe').length;
-  const warnCount = scans.filter((s) => s.level === 'warn').length;
-  const highCount = scans.filter((s) => s.level === 'high').length;
-
-  // Blend with monthly baseline so dashboard looks rich while responding to user scans
-  const baseSafe = 60 + safeCount * 2;
-  const baseWarn = 16 + warnCount * 2;
-  const baseSuspicious = 10 + warnCount;
-  const baseHigh = 6 + highCount * 2;
-  const sum = baseSafe + baseWarn + baseSuspicious + baseHigh;
-
-  const pSafe = Math.round((baseSafe / sum) * 100);
-  const pWarn = Math.round((baseWarn / sum) * 100);
-  const pSusp = Math.round((baseSuspicious / sum) * 100);
-  const pHigh = Math.max(1, 100 - pSafe - pWarn - pSusp);
+function renderRiskBars(stats) {
+  const total = stats.totalScans;
+  if (total === 0) {
+    updateBar('risk-safe', 0);
+    updateBar('risk-warn', 0);
+    updateBar('risk-suspicious', 0);
+    updateBar('risk-high', 0);
+    return;
+  }
+  const pSafe = Math.round((stats.safeCount / total) * 100);
+  const pWarn = Math.round((stats.warnCount / total) * 100);
+  const pHigh = Math.round((stats.highRisk / total) * 100);
+  const pSusp = Math.max(0, 100 - pSafe - pWarn - pHigh);
 
   updateBar('risk-safe', pSafe);
   updateBar('risk-warn', pWarn);
   updateBar('risk-suspicious', pSusp);
   updateBar('risk-high', pHigh);
-  void total;
-}
-
-function updateBar(prefix, pct) {
-  const label = document.getElementById(`${prefix}-pct`);
-  const fill = document.getElementById(`${prefix}-bar`);
-  if (label) label.textContent = `${pct}%`;
-  if (fill) fill.style.width = `${pct}%`;
-}
-
-function renderRecentScans(scans) {
-  const tbody = document.getElementById('dashboard-recent-tbody');
-  if (!tbody) return;
-  tbody.innerHTML = '';
-
-  const recent = scans.slice(0, 5);
-  if (recent.length === 0) {
-    tbody.appendChild(
-      el('tr', {}, [
-        el('td', { colspan: '4', className: 'px-gutter-md py-8 text-center font-body text-body-md text-on-surface-variant' }, [
-          'لسه مفيش عمليات فحص مسجلة. ',
-          el('a', { href: APP_CONFIG.routes.messageIntel, className: 'text-primary underline', text: 'ابدأ أول فحص دلوقتي' }),
-        ]),
-      ])
-    );
-    return;
-  }
-
-  for (const scan of recent) {
-    const risk = getRiskMeta(scan.level);
-    const row = el('tr', {
-      className: 'hover:bg-surface-container-high cursor-pointer transition-colors',
-      onClick: () => openScanDetailModal(scan),
-    }, [
-      el('td', { className: 'px-gutter-md py-gutter-md font-body text-body-md', text: scan.typeLabel }),
-      el('td', { className: 'px-gutter-md py-gutter-md font-mono text-mono-md text-on-surface-variant max-w-[260px] truncate', text: scan.target }),
-      el('td', { className: 'px-gutter-md py-gutter-md font-body text-body-sm text-on-surface-variant', text: formatTimestamp(scan.createdAt) }),
-      el('td', { className: 'px-gutter-md py-gutter-md' }, [
-        el('span', { className: `px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${risk.badgeClass}`, text: risk.label }),
-      ]),
-    ]);
-    tbody.appendChild(row);
-  }
 }
 
 function openScanDetailModal(scan) {
-  const risk = getRiskMeta(scan.level);
+  const risk = getRiskMeta(scan.risk_level);
   const content = el('div', { className: 'flex flex-col gap-3' }, [
     el('div', { className: 'flex items-center justify-between gap-2' }, [
-      el('span', { className: `px-3 py-1 rounded-full font-label text-label-sm ${risk.badgeClass}`, text: `${risk.label} (${scan.score}%)` }),
-      el('span', { className: 'font-body text-body-sm text-on-surface-variant', text: formatTimestamp(scan.createdAt) }),
+      el('span', { className: `px-3 py-1 rounded-full font-label text-label-sm ${risk.badgeClass}`, text: `${risk.label} (${scan.risk_score}%)` }),
+      el('span', { className: 'font-body text-body-sm text-on-surface-variant', text: formatTimestamp(scan.created_at) }),
     ]),
-    el('p', { className: 'font-body text-body-md text-on-surface', text: scan.explanation }),
-    el('div', { className: 'p-3 rounded bg-surface-container-low border border-primary/40 font-body text-body-sm text-on-surface' }, [
-      el('strong', { className: 'text-primary', text: 'نصيحة بومه: ' }),
-      scan.advice,
-    ]),
+    el('p', { className: 'font-body text-body-md text-on-surface', text: scan.headline }),
+    scan.advice
+      ? el('div', { className: 'p-3 rounded bg-surface-container-low border border-primary/40 font-body text-body-sm text-on-surface' }, [
+          el('strong', { className: 'text-primary', text: 'نصيحة بومه: ' }),
+          scan.advice,
+        ])
+      : null,
   ]);
 
   openModal({
-    title: scan.target,
+    title: scan.target_summary,
     content,
     footerActions: [
       {
@@ -179,19 +158,87 @@ function openScanDetailModal(scan) {
   });
 }
 
+function renderRecentScans(scans, emptyMessage = 'لسه مفيش عمليات فحص مسجلة لحسابك.') {
+  const tbody = document.getElementById('dashboard-recent-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+
+  const recent = scans.slice(0, 6);
+  if (recent.length === 0) {
+    tbody.appendChild(
+      el('tr', {}, [
+        el('td', { colspan: '4', className: 'px-gutter-md py-8 text-center font-body text-body-md text-on-surface-variant' }, [
+          `${emptyMessage} `,
+          el('a', { href: APP_CONFIG.routes.messageIntel, className: 'text-primary underline', text: 'ابدأ أول فحص دلوقتي' }),
+        ]),
+      ])
+    );
+    return;
+  }
+
+  for (const scan of recent) {
+    const risk = getRiskMeta(scan.risk_level);
+    tbody.appendChild(
+      el('tr', {
+        className: 'hover:bg-surface-container-high cursor-pointer transition-colors',
+        onClick: () => openScanDetailModal(scan),
+      }, [
+        el('td', { className: 'px-gutter-md py-gutter-md font-body text-body-md', text: scan.type_label }),
+        el('td', { className: 'px-gutter-md py-gutter-md font-mono text-mono-md text-on-surface-variant max-w-[260px] truncate', text: scan.target_summary }),
+        el('td', { className: 'px-gutter-md py-gutter-md font-body text-body-sm text-on-surface-variant', text: formatTimestamp(scan.created_at) }),
+        el('td', { className: 'px-gutter-md py-gutter-md' }, [
+          el('span', { className: `px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${risk.badgeClass}`, text: risk.label }),
+        ]),
+      ])
+    );
+  }
+}
+
 export function mountPage() {
   initAppShell({
     activePage: 'dashboard',
     pageTitle: 'لوحة التحكم الرئيسية',
-    pageSubtitle: 'ملخص النشاط الأمني لآخر 30 يوم',
+    pageSubtitle: 'إحصائيات حقيقية من سجل فحوصات حسابك',
   });
   initOwlAssistant({ pageId: 'dashboard' });
 
-  renderWeeklyChart();
-  renderDashboard();
-  window.addEventListener('owl:state-changed', renderDashboard);
+  const renderEmpty = (msg) => {
+    setText('kpi-total-scans', '0');
+    setText('kpi-suspicious-msgs', '0');
+    setText('kpi-voice-scans', '0');
+    setText('kpi-high-risk', '0');
+    renderRiskBars({ totalScans: 0 });
+    renderWeeklyChart([]);
+    renderRecentScans([], msg);
+  };
+
+  const loadDashboard = async () => {
+    const identity = await enforceAuthGuard();
+    if (!identity.ok || !identity.user) {
+      renderEmpty('سجّل دخولك بعد ربط قاعدة البيانات عشان تشوف إحصائياتك الحقيقية.');
+      return;
+    }
+
+    const res = await dataService.getDashboardStats();
+    if (!res.ok) {
+      renderEmpty(res.error || 'تعذر تحميل الإحصائيات حالياً.');
+      return;
+    }
+
+    setText('kpi-total-scans', res.stats.totalScans.toLocaleString('en-US'));
+    setText('kpi-suspicious-msgs', res.stats.suspiciousMessages.toLocaleString('en-US'));
+    setText('kpi-voice-scans', res.stats.voiceScans.toLocaleString('en-US'));
+    setText('kpi-high-risk', res.stats.highRisk.toLocaleString('en-US'));
+
+    renderRiskBars(res.stats);
+    renderWeeklyChart(res.scans);
+    renderRecentScans(res.scans);
+  };
+
+  loadDashboard();
+  window.addEventListener('owl:state-changed', loadDashboard);
   registerPageCleanup(() => {
-    window.removeEventListener('owl:state-changed', renderDashboard);
+    window.removeEventListener('owl:state-changed', loadDashboard);
   });
 }
 

@@ -6,6 +6,7 @@ import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
+import { enforceAuthGuard } from '../../services/auth-guard.js';
 import { queryThreatIntel } from '../../services/threat-intel.service.js';
 import { el } from '../../utils/dom.js';
 import { exportCsv } from '../../utils/export.js';
@@ -27,6 +28,7 @@ export function mountPage() {
     headerExtra: exportBtn,
   });
   initOwlAssistant({ pageId: 'threat-intel' });
+  enforceAuthGuard();
 
   const searchEl = document.getElementById('threat-search');
   const catEl = document.getElementById('threat-category');

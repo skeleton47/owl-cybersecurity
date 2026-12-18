@@ -5,7 +5,8 @@
 
 import { APP_CONFIG } from '../config/app.config.js';
 import { analyzeMessage } from './message-analyzer.service.js';
-import { storageService } from './storage.service.js';
+import { dataService } from './data.service.js';
+import { authService } from './auth.service.js';
 import { extractUrls } from '../utils/validation.js';
 import { getRiskMeta } from '../utils/format.js';
 
@@ -49,23 +50,30 @@ export async function askOwlAssistant(query, { pageId = 'home' } = {}) {
     };
   }
 
-  // 2. Explain user's latest scan result
+  // 2. Explain user's latest REAL scan result from PostgreSQL
   if (q.includes('آخر') || q.includes('اخر') || q.includes('نتيجة') || q.includes('تحليل') || q.includes('فحص عندي')) {
-    const last = storageService.getLastScan();
+    if (!authService.isConfigured()) {
+      return {
+        text: 'قاعدة البيانات لسه مش متوصلة بحسابك الحقيقي، فمفيش سجل فحوصات محفوظ دلوقتي. الصقلي نص أي رسالة أو لينك هنا وهفحصهولك فوراً!',
+        mood: 'speaking',
+      };
+    }
+    const scanRes = await dataService.getScans({ page: 1, pageSize: 1 });
+    const last = scanRes.ok ? scanRes.items?.[0] : null;
     if (!last) {
       return {
-        text: 'لسه مفيش عمليات فحص مسجلة في السجل بتاعك! ابعتلي نص رسالة أو جرّب تفحص لينك أو فويس نوت وهشرحلك النتيجة فوراً.',
+        text: 'لسه مفيش عمليات فحص مسجلة في حسابك! ابعتلي نص رسالة أو جرّب تفحص لينك أو فويس نوت وهشرحلك النتيجة فوراً.',
         action: { label: 'ابدأ فحص رسالة دلوقتي', href: APP_CONFIG.routes.messageIntel },
         mood: 'speaking',
       };
     }
-    const risk = getRiskMeta(last.level);
+    const risk = getRiskMeta(last.risk_level);
     return {
       text:
-        `بص يا سيدي، آخر فحص عندك كان (${last.typeLabel}) لـ "${last.target}":\n` +
-        `• النتيجة: ${risk.label} (${last.score}%)\n` +
-        `• ليه صنفناه كده: ${last.explanation}\n` +
-        `• التصرف الصح: ${last.advice}`,
+        `بص يا سيدي، آخر فحص في حسابك كان (${last.type_label}) لـ "${last.target_summary}":\n` +
+        `• النتيجة: ${risk.label} (${last.risk_score}%)\n` +
+        `• ليه صنفناه كده: ${last.headline}\n` +
+        `• التصرف الصح: ${last.advice || ''}`,
       action: { label: 'اعرض سجل الفحوصات كله', href: APP_CONFIG.routes.scanHistory },
       mood: 'speaking',
     };

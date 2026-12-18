@@ -31,52 +31,49 @@
   <main class="max-w-5xl w-full mx-auto px-4 sm:px-gutter-lg py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
     <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
       <span class="self-start px-gutter-md py-gutter-xs rounded-full bg-inverse-surface text-inverse-on-surface font-label text-label-sm">
-        دخول آمن للمنصة
+        دخول آمن ومشفّر
       </span>
       <h1 class="font-headline text-headline-lg text-on-surface text-balance">
-        أهلاً بيك في بومه. خلّي عينك دايماً صاحية.
+        أهلاً بيك في OWL. خلّي عينك دايماً صاحية.
       </h1>
       <p class="font-body text-body-md text-on-surface-variant">
-        سجّل دخولك عشان تتابع سجل الفحوصات، تقارير التهديدات، أو تدير حماية فريقك في المؤسسة.
+        سجّل دخولك عشان تتابع سجل الفحوصات المحفوظ، تقارير التهديدات، أو تدير حماية فريقك في المؤسسة بشكل آمن وخاص.
       </p>
-      <div class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
-        <span class="font-label text-label-sm text-primary">ملاحظة العرض التجريبي (Demo)</span>
-        <p class="font-body text-body-sm text-on-surface-variant">
-          تقدر تجرّب كل خطوات تسجيل الدخول، إنشاء حساب فرد أو مؤسسة، استعادة كلمة المرور، وتأكيد الإيميل بشكل تفاعلي وحفظ بياناتك محلياً.
+      <div id="auth-config-banner" class="bg-surface-container border border-outline-variant rounded-md p-gutter-md flex flex-col gap-gutter-xs">
+        <span id="auth-config-title" class="font-label text-label-sm text-primary">حماية الحساب والجلسات</span>
+        <p id="auth-config-text" class="font-body text-body-sm text-on-surface-variant">
+          الدخول محمي بتحقق حقيقي عبر البريد الإلكتروني، تشفير قوي لكلمات المرور، وعزل كامل لبيانات كل مستخدم ومؤسسة على مستوى قاعدة البيانات (RLS).
         </p>
       </div>
     </div>
 
     <div class="lg:col-span-7 bg-surface-container border border-outline-variant rounded-lg p-gutter-lg sm:p-gutter-xl shadow-xl">
-      <!-- World-Class 2-Tab Primary Switcher (Login / Register) -->
+      <!-- 2-Tab Primary Switcher (Login / Register) -->
       <div id="auth-switcher" class="grid grid-cols-2 gap-gutter-xs bg-surface-container-lowest p-gutter-xs rounded-md border border-outline-variant mb-gutter-lg">
         <button type="button" data-auth-tab="login" class="auth-tab py-gutter-sm px-gutter-xs rounded bg-primary-container text-on-primary-container font-label text-label-lg transition-colors">تسجيل الدخول</button>
         <button type="button" data-auth-tab="register" class="auth-tab py-gutter-sm px-gutter-xs rounded text-on-surface-variant font-label text-label-lg hover:text-on-surface transition-colors">حساب جديد</button>
       </div>
 
-      <form id="panel-login" novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
+      <!-- Login Panel -->
+      <form id="panel-login" novalidate autocomplete="on" class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
         <h2 class="font-headline text-headline-md text-on-surface">تسجيل الدخول</h2>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني</span>
-          <input id="login-email" type="email" dir="ltr" value="ahmed@nilefintech.eg" placeholder="ahmed@company.eg" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-outline px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          <input id="login-email" name="email" type="email" dir="ltr" autocomplete="email" required placeholder="name@example.com" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-outline px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
         </label>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">كلمة المرور</span>
           <div class="relative flex items-center">
-            <input id="login-password" type="password" dir="ltr" value="OwlDemo#2026" placeholder="••••••••" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-outline pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <input id="login-password" name="password" type="password" dir="ltr" autocomplete="current-password" required placeholder="••••••••••" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-outline pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
             <button type="button" data-toggle-password="login-password" aria-label="إظهار أو إخفاء كلمة المرور" class="absolute left-2.5 text-on-surface-variant hover:text-primary">
               <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
             </button>
           </div>
         </label>
-        <div class="flex items-center justify-between">
-          <label class="inline-flex items-center gap-gutter-xs text-body-sm text-on-surface-variant cursor-pointer">
-            <input id="login-remember" type="checkbox" checked class="rounded bg-surface-container-lowest border-outline-variant text-primary-container focus:ring-primary">
-            <span>خلّيني مسجل دخول</span>
-          </label>
+        <div class="flex items-center justify-end">
           <button type="button" data-switch-tab="forgot" class="font-label text-label-sm text-primary hover:underline">نسيت كلمة المرور؟</button>
         </div>
-        <button type="submit" class="mt-gutter-sm w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+        <button id="login-submit-btn" type="submit" class="mt-gutter-sm w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           ادخل على لوحة التحكم
         </button>
         <p class="text-center font-body text-body-sm text-on-surface-variant">
@@ -85,7 +82,8 @@
         </p>
       </form>
 
-      <form id="panel-register" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
+      <!-- Register Panel -->
+      <form id="panel-register" hidden novalidate autocomplete="on" class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
         <h2 class="font-headline text-headline-md text-on-surface">إنشاء حساب جديد</h2>
         <div>
           <span class="font-label text-label-lg text-on-surface block mb-gutter-xs">اختار نوع الحساب</span>
@@ -109,23 +107,38 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-lg text-on-surface">الاسم بالكامل</span>
-            <input id="reg-name" type="text" placeholder="أحمد محمود" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <input id="reg-name" name="full_name" type="text" autocomplete="name" required placeholder="مثال: كريم عادل" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
           </label>
           <label class="flex flex-col gap-gutter-xs">
             <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني</span>
-            <input id="reg-email" type="email" dir="ltr" placeholder="ahmed@company.eg" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <input id="reg-email" name="email" type="email" dir="ltr" autocomplete="email" required placeholder="name@example.com" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
           </label>
         </div>
-        <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-lg text-on-surface">كلمة المرور</span>
-          <div class="relative flex items-center">
-            <input id="reg-password" type="password" dir="ltr" placeholder="8 حروف وأرقام على الأقل" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
-            <button type="button" data-toggle-password="reg-password" aria-label="إظهار أو إخفاء كلمة المرور" class="absolute left-2.5 text-on-surface-variant hover:text-primary">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
-            </button>
-          </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">كلمة المرور</span>
+            <div class="relative flex items-center">
+              <input id="reg-password" name="new_password" type="password" dir="ltr" autocomplete="new-password" required placeholder="10 حروف وأرقام على الأقل" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="button" data-toggle-password="reg-password" aria-label="إظهار أو إخفاء كلمة المرور" class="absolute left-2.5 text-on-surface-variant hover:text-primary">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-lg text-on-surface">تأكيد كلمة المرور</span>
+            <div class="relative flex items-center">
+              <input id="reg-password-confirm" name="confirm_password" type="password" dir="ltr" autocomplete="new-password" required placeholder="اكتبها تاني للتأكيد" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+              <button type="button" data-toggle-password="reg-password-confirm" aria-label="إظهار أو إخفاء تأكيد كلمة المرور" class="absolute left-2.5 text-on-surface-variant hover:text-primary">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+        </div>
+        <label class="inline-flex items-start gap-gutter-xs text-body-sm text-on-surface-variant cursor-pointer">
+          <input id="reg-accept-terms" type="checkbox" required class="mt-1 rounded bg-surface-container-lowest border-outline-variant text-primary-container focus:ring-primary">
+          <span>موافق على <strong class="text-on-surface">سياسة الخصوصية وشروط الاستخدام</strong> الخاصة بمنصة OWL، وعلى إن بيانات فحوصاتي تتحفظ بأمان داخل حسابي.</span>
         </label>
-        <button type="submit" class="mt-gutter-sm w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+        <button id="reg-submit-btn" type="submit" class="mt-gutter-xs w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           اعمل الحساب وكمّل
         </button>
         <p class="text-center font-body text-body-sm text-on-surface-variant">
@@ -134,40 +147,70 @@
         </p>
       </form>
 
-      <!-- Secondary Flow: Forgot Password (reached from Login) -->
+      <!-- Secondary Flow: Forgot Password -->
       <form id="panel-forgot" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
         <button type="button" data-switch-tab="login" class="self-start inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
           <span>رجوع لتسجيل الدخول</span>
         </button>
         <h2 class="font-headline text-headline-md text-on-surface">استعادة كلمة المرور</h2>
-        <p class="font-body text-body-md text-on-surface-variant">اكتب بريدك الإلكتروني وهنبعتلك كود استعادة كلمة المرور فوراً.</p>
+        <p class="font-body text-body-md text-on-surface-variant">اكتب بريدك الإلكتروني وهنبعتلك رابط آمن لاستعادة كلمة المرور.</p>
         <label class="flex flex-col gap-gutter-xs">
           <span class="font-label text-label-lg text-on-surface">البريد الإلكتروني المسجل</span>
-          <input id="forgot-email" type="email" dir="ltr" placeholder="ahmed@company.eg" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+          <input id="forgot-email" type="email" dir="ltr" autocomplete="email" required placeholder="name@example.com" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
         </label>
-        <button type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+        <button id="forgot-submit-btn" type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           ابعت رابط الاستعادة
         </button>
       </form>
 
-      <!-- Secondary Flow: Email Verification (reached automatically after Register) -->
+      <!-- Secondary Flow: Reset Password (reached from recovery email link) -->
+      <form id="panel-reset" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
+        <h2 class="font-headline text-headline-md text-on-surface">اختار كلمة مرور جديدة</h2>
+        <p class="font-body text-body-md text-on-surface-variant">اكتب كلمة المرور الجديدة لحسابك (10 حروف على الأقل فيها حروف وأرقام).</p>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface">كلمة المرور الجديدة</span>
+          <div class="relative flex items-center">
+            <input id="reset-password" type="password" dir="ltr" autocomplete="new-password" required placeholder="••••••••••" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <button type="button" data-toggle-password="reset-password" aria-label="إظهار أو إخفاء كلمة المرور الجديدة" class="absolute left-2.5 text-on-surface-variant hover:text-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-lg text-on-surface">تأكيد كلمة المرور الجديدة</span>
+          <div class="relative flex items-center">
+            <input id="reset-password-confirm" type="password" dir="ltr" autocomplete="new-password" required placeholder="••••••••••" class="w-full rounded bg-surface-container-lowest border border-outline-variant text-on-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md focus:border-primary focus:ring-1 focus:ring-primary">
+            <button type="button" data-toggle-password="reset-password-confirm" aria-label="إظهار أو إخفاء تأكيد كلمة المرور" class="absolute left-2.5 text-on-surface-variant hover:text-primary">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+            </button>
+          </div>
+        </label>
+        <button id="reset-submit-btn" type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          حفظ كلمة المرور الجديدة
+        </button>
+      </form>
+
+      <!-- Secondary Flow: Email Verification (reached after Register) -->
       <form id="panel-verify" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
         <button type="button" data-switch-tab="register" class="self-start inline-flex items-center gap-1 font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors">
           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
           <span>تعديل البريد الإلكتروني</span>
         </button>
         <h2 class="font-headline text-headline-md text-on-surface">تأكيد البريد الإلكتروني</h2>
-        <p class="font-body text-body-md text-on-surface-variant">بعتنالك كود مكون من 6 أرقام على <span id="verify-email-display" class="font-mono text-primary">ahmed@company.eg</span></p>
+        <p class="font-body text-body-md text-on-surface-variant">
+          بعتنالك رسالة تأكيد على <span id="verify-email-display" class="font-mono text-primary"></span>.
+          دوس على الرابط جوه الرسالة لتفعيل الحساب فوراً، أو اكتب كود الـ 6 أرقام لو وصلك في الرسالة.
+        </p>
         <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-lg text-on-surface">كود التحقق</span>
-          <input id="verify-code" type="text" inputmode="numeric" maxlength="6" value="482910" placeholder="482910" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-headline-sm text-center tracking-widest focus:border-primary focus:ring-1 focus:ring-primary">
+          <span class="font-label text-label-lg text-on-surface">كود التحقق (6 أرقام)</span>
+          <input id="verify-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-headline-sm text-center tracking-widest focus:border-primary focus:ring-1 focus:ring-primary">
         </label>
-        <button type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+        <button id="verify-submit-btn" type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
           أكد البريد وافتح الحساب
         </button>
         <div class="flex items-center justify-between text-body-sm">
-          <button id="resend-verify-code" type="button" class="font-label text-primary hover:underline">ابعت الكود تاني</button>
+          <button id="resend-verify-code" type="button" class="font-label text-primary hover:underline">ابعت رسالة التأكيد تاني</button>
           <button type="button" data-switch-tab="login" class="font-label text-on-surface-variant hover:text-on-surface">رجوع لتسجيل الدخول</button>
         </div>
       </form>
@@ -180,7 +223,7 @@
   </main>
 
   <footer class="border-t border-outline-variant py-gutter-md text-center font-body text-body-sm text-on-surface-variant">
-    بومه (OWL) Cybersecurity — جميع البيانات في العرض التجريبي لأغراض التوضيح فقط.
+    بومه (OWL) Cybersecurity — حماية الحسابات والبيانات وفق معايير الأمان الحديثة.
   </footer>
 
   <script type="module" src="../scripts/pages/auth.js"></script>

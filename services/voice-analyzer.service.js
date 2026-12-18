@@ -3,7 +3,8 @@
  * Supports real uploaded audio playback AND built-in Egyptian fraud scenario samples.
  */
 
-import { storageService } from './storage.service.js';
+import { dataService } from './data.service.js';
+import { authService } from './auth.service.js';
 
 export const VOICE_SAMPLES = {
   scam_bank: {
@@ -97,18 +98,34 @@ export function analyzeVoiceInput({ sampleId = 'scam_bank', customFile = null, s
       'ملحوظة بشفافية: التشغيل الفعلي للصوت شغال من جهازك، لكن التفريغ الصوتي وتقييم الـ Deepfake هنا بيعرض محاكاة توضيحية لحد ما يتم الربط بمحرك ASR الصوتي في السيرفر.';
   }
 
-  if (saveToHistory) {
-    storageService.addScan({
-      category: 'voice',
-      typeLabel: 'تسجيل صوتي',
-      target: result.filename,
-      snippet: result.snippet,
-      level: result.level,
-      score: result.score,
-      explanation: result.conclusion,
-      reasons: result.indicators.map((i) => `${i.label}: ${i.value}`),
-      advice: result.conclusion,
-    });
+  if (saveToHistory && authService.isConfigured()) {
+    const parsedScoreMatch = String(result.deepfakeScore || '').match(/(\d+)/);
+    const deepfakeNum = parsedScoreMatch ? Number(parsedScoreMatch[1]) : null;
+    dataService.createScanWithDetails({
+      scan: {
+        scanType: 'audio',
+        typeLabel: 'تسجيل صوتي',
+        targetSummary: result.filename,
+        snippet: result.snippet,
+        riskLevel: result.level,
+        riskScore: result.score,
+        headline: result.conclusion,
+        advice: result.conclusion,
+        analysisEngine: 'heuristic_v1',
+        isDemoSample: !customFile,
+      },
+      audioDetail: {
+        filename: result.filename,
+        mimeType: customFile?.type || null,
+        fileSizeBytes: customFile?.size ?? null,
+        durationSeconds: null,
+        transcript: result.snippet,
+        indicators: result.indicators,
+        deepfakeScore: deepfakeNum,
+        deepfakeConfidence: result.deepfakeScore,
+        deepfakeNote: result.deepfakeNote,
+      },
+    }).catch(() => {});
   }
 
   return result;

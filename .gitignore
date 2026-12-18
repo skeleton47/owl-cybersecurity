@@ -5,3 +5,12 @@ node_modules/
 *.log
 .vscode/
 .idea/
+
+# Environment & secrets — NEVER commit real credentials
+.env
+.env.local
+.env.*.local
+supabase/.env
+supabase/.temp/
+*.pem
+*.key

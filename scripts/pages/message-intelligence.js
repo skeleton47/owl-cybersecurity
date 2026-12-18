@@ -6,6 +6,7 @@ import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
+import { enforceAuthGuard } from '../../services/auth-guard.js';
 import { analyzeMessage } from '../../services/message-analyzer.service.js';
 import { getRiskMeta, formatFileSize } from '../../utils/format.js';
 import { el } from '../../utils/dom.js';
@@ -32,6 +33,7 @@ export function mountPage() {
     pageSubtitle: 'ابعتلنا الرسالة أو اللينك اللي شاكك فيه، وإحنا هنفحصهولك بالتفصيل.',
   });
   initOwlAssistant({ pageId: 'message-intel' });
+  enforceAuthGuard();
 
   const msgInput = document.getElementById('msg-input');
   const urlInput = document.getElementById('url-input');

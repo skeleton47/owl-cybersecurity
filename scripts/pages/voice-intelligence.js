@@ -8,6 +8,7 @@ import { initAppShell } from '../../components/app-shell.js';
 import { initOwlAssistant } from '../../components/owl-assistant.js';
 import { registerPageCleanup } from '../../animations/page-transitions.js';
 import { showToast } from '../../components/toast.js';
+import { enforceAuthGuard } from '../../services/auth-guard.js';
 import { analyzeVoiceInput, VOICE_SAMPLES } from '../../services/voice-analyzer.service.js';
 import { el } from '../../utils/dom.js';
 import { formatDuration, getRiskMeta } from '../../utils/format.js';
@@ -19,6 +20,7 @@ export function mountPage() {
     pageSubtitle: 'ارفع الفويس نوت اللي شاكك فيه، وهنحلله ونراجع محتواه بالعامية المصرية.',
   });
   initOwlAssistant({ pageId: 'voice-intel' });
+  enforceAuthGuard();
 
   const voiceFileInput = document.getElementById('voice-file');
   const dropzone = document.getElementById('voice-dropzone');
