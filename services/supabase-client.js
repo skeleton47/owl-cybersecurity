@@ -7,6 +7,7 @@ import { SUPABASE_CONFIG, isSupabaseConfigured } from '../config/supabase.config
 import { resolvePath } from '../config/app.config.js';
 
 let clientInstance = null;
+let clientInitPromise = null;
 let sdkLoadPromise = null;
 
 function loadSupabaseSdk() {
@@ -45,25 +46,35 @@ export async function getSupabaseClient() {
   if (clientInstance) {
     return { client: clientInstance, unconfigured: false, error: null };
   }
-
-  try {
-    const sdk = await loadSupabaseSdk();
-    clientInstance = sdk.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey, {
-      auth: {
-        flowType: SUPABASE_CONFIG.auth.flowType,
-        detectSessionInUrl: SUPABASE_CONFIG.auth.detectSessionInUrl,
-        persistSession: SUPABASE_CONFIG.auth.persistSession,
-        autoRefreshToken: SUPABASE_CONFIG.auth.autoRefreshToken,
-      },
-    });
-    return { client: clientInstance, unconfigured: false, error: null };
-  } catch {
-    return {
-      client: null,
-      unconfigured: false,
-      error: 'تعذر تحميل مكتبة الاتصال الآمن. جرّب تحدث الصفحة تاني.',
-    };
+  if (clientInitPromise) {
+    return clientInitPromise;
   }
+
+  clientInitPromise = (async () => {
+    try {
+      const sdk = await loadSupabaseSdk();
+      if (!clientInstance) {
+        clientInstance = sdk.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.publishableKey, {
+          auth: {
+            flowType: SUPABASE_CONFIG.auth.flowType,
+            detectSessionInUrl: SUPABASE_CONFIG.auth.detectSessionInUrl,
+            persistSession: SUPABASE_CONFIG.auth.persistSession,
+            autoRefreshToken: SUPABASE_CONFIG.auth.autoRefreshToken,
+          },
+        });
+      }
+      return { client: clientInstance, unconfigured: false, error: null };
+    } catch {
+      clientInitPromise = null;
+      return {
+        client: null,
+        unconfigured: false,
+        error: 'تعذر تحميل مكتبة الاتصال الآمن. جرّب تحدث الصفحة تاني.',
+      };
+    }
+  })();
+
+  return clientInitPromise;
 }
 
 export { isSupabaseConfigured };

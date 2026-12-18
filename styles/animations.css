@@ -1,35 +1,8 @@
 /* OWL (بومه) Smooth Animations, Soft Page Transitions & Micro-Interactions */
 
-/* Native Cross-Document View Transitions (cross-shell navigations) */
-@view-transition {
-  navigation: auto;
-}
-
+/* Smooth Cross-Shell Fade (avoids Chromium @view-transition InvalidStateError on JS redirects) */
 #owl-ai-widget {
-  view-transition-name: owl-assistant;
-}
-
-::view-transition-old(root) {
-  animation: owl-cross-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
-}
-
-::view-transition-new(root) {
-  animation: owl-cross-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-::view-transition-old(owl-assistant),
-::view-transition-new(owl-assistant) {
-  animation: none;
-}
-
-@keyframes owl-cross-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes owl-cross-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  will-change: transform;
 }
 
 /* Smooth Soft-Navigation Main Stage Transitions (RTL-aware directional glide) */

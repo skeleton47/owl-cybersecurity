@@ -19,6 +19,16 @@ import {
 } from '../utils/validation.js';
 
 let cachedIdentity = null;
+let identityPromise = null;
+let cachedMfaStatus = null;
+let mfaStatusPromise = null;
+
+function clearAuthCaches() {
+  cachedIdentity = null;
+  identityPromise = null;
+  cachedMfaStatus = null;
+  mfaStatusPromise = null;
+}
 
 function mapAuthErrorToArabic(err) {
   const msg = String(err?.message || '').toLowerCase();
@@ -79,39 +89,49 @@ export const authService = {
    */
   async getCurrentIdentity({ forceRefresh = false } = {}) {
     if (cachedIdentity && !forceRefresh) return cachedIdentity;
+    if (identityPromise && !forceRefresh) return identityPromise;
 
-    const { client, unconfigured, error } = await getSupabaseClient();
-    if (!client) {
-      cachedIdentity = null;
-      return { ok: false, unconfigured, user: null, profile: null, roles: [], memberships: [], error };
+    const currentReq = (async () => {
+      const { client, unconfigured, error } = await getSupabaseClient();
+      if (!client) {
+        cachedIdentity = null;
+        return { ok: false, unconfigured, user: null, profile: null, roles: [], memberships: [], error };
+      }
+
+      const { data: userData, error: userErr } = await client.auth.getUser();
+      if (userErr || !userData?.user) {
+        cachedIdentity = null;
+        return { ok: false, unconfigured: false, user: null, profile: null, roles: [], memberships: [], error: null };
+      }
+
+      const user = userData.user;
+      const [profileRes, rolesRes, orgRes] = await Promise.all([
+        client.from('user_profiles').select('id, email, full_name, avatar_url, preferred_language, account_type, email_verified, onboarding_completed').eq('id', user.id).maybeSingle(),
+        client.from('user_roles').select('role').eq('user_id', user.id),
+        client.from('organization_members').select('organization_id, department, org_role, status, organizations(id, name, slug, plan)').eq('user_id', user.id).eq('status', 'active'),
+      ]);
+
+      const identity = {
+        ok: true,
+        unconfigured: false,
+        user,
+        profile: profileRes.data || null,
+        roles: (rolesRes.data || []).map((r) => r.role),
+        memberships: orgRes.data || [],
+        emailVerified: Boolean(user.email_confirmed_at),
+        error: null,
+      };
+
+      cachedIdentity = identity;
+      return identity;
+    })();
+
+    identityPromise = currentReq;
+    try {
+      return await currentReq;
+    } finally {
+      if (identityPromise === currentReq) identityPromise = null;
     }
-
-    const { data: userData, error: userErr } = await client.auth.getUser();
-    if (userErr || !userData?.user) {
-      cachedIdentity = null;
-      return { ok: false, unconfigured: false, user: null, profile: null, roles: [], memberships: [], error: null };
-    }
-
-    const user = userData.user;
-    const [profileRes, rolesRes, orgRes] = await Promise.all([
-      client.from('user_profiles').select('id, email, full_name, avatar_url, preferred_language, account_type, email_verified, onboarding_completed').eq('id', user.id).maybeSingle(),
-      client.from('user_roles').select('role').eq('user_id', user.id),
-      client.from('organization_members').select('organization_id, department, org_role, status, organizations(id, name, slug, plan)').eq('user_id', user.id).eq('status', 'active'),
-    ]);
-
-    const identity = {
-      ok: true,
-      unconfigured: false,
-      user,
-      profile: profileRes.data || null,
-      roles: (rolesRes.data || []).map((r) => r.role),
-      memberships: orgRes.data || [],
-      emailVerified: Boolean(user.email_confirmed_at),
-      error: null,
-    };
-
-    cachedIdentity = identity;
-    return identity;
   },
 
   hasRole(identity, allowedRoles = []) {
@@ -141,10 +161,10 @@ export const authService = {
       };
     }
 
-    cachedIdentity = null;
+    clearAuthCaches();
     await this.getCurrentIdentity({ forceRefresh: true });
 
-    const mfa = await this.getMfaStatus();
+    const mfa = await this.getMfaStatus({ forceRefresh: true });
     if (mfa.ok && mfa.mfaRequired && mfa.verifiedTotpFactors.length > 0) {
       return {
         ok: true,
@@ -165,32 +185,46 @@ export const authService = {
     };
   },
 
-  async getMfaStatus() {
-    const { client, unconfigured, error } = await getSupabaseClient();
-    if (!client) return { ok: false, unconfigured, error, currentLevel: null, nextLevel: null, verifiedTotpFactors: [], mfaRequired: false };
+  async getMfaStatus({ forceRefresh = false } = {}) {
+    if (cachedMfaStatus && !forceRefresh) return cachedMfaStatus;
+    if (mfaStatusPromise && !forceRefresh) return mfaStatusPromise;
 
-    const [aalRes, factorsRes] = await Promise.all([
-      client.auth.mfa.getAuthenticatorAssuranceLevel(),
-      client.auth.mfa.listFactors(),
-    ]);
-    if (aalRes.error || factorsRes.error) {
-      return { ok: false, error: mapAuthErrorToArabic(aalRes.error || factorsRes.error), verifiedTotpFactors: [], mfaRequired: false };
+    const req = (async () => {
+      const { client, unconfigured, error } = await getSupabaseClient();
+      if (!client) return { ok: false, unconfigured, error, currentLevel: null, nextLevel: null, verifiedTotpFactors: [], mfaRequired: false };
+
+      const [aalRes, factorsRes] = await Promise.all([
+        client.auth.mfa.getAuthenticatorAssuranceLevel(),
+        client.auth.mfa.listFactors(),
+      ]);
+      if (aalRes.error || factorsRes.error) {
+        return { ok: false, error: mapAuthErrorToArabic(aalRes.error || factorsRes.error), verifiedTotpFactors: [], mfaRequired: false };
+      }
+
+      const currentLevel = aalRes.data?.currentLevel || 'aal1';
+      const nextLevel = aalRes.data?.nextLevel || 'aal1';
+      const totpFactors = factorsRes.data?.totp || [];
+      const verifiedTotpFactors = totpFactors.filter((f) => f.status === 'verified');
+      const mfaRequired = nextLevel === 'aal2' && currentLevel !== 'aal2' && verifiedTotpFactors.length > 0;
+
+      const status = {
+        ok: true,
+        currentLevel,
+        nextLevel,
+        factors: totpFactors,
+        verifiedTotpFactors,
+        mfaRequired,
+      };
+      cachedMfaStatus = status;
+      return status;
+    })();
+
+    mfaStatusPromise = req;
+    try {
+      return await req;
+    } finally {
+      if (mfaStatusPromise === req) mfaStatusPromise = null;
     }
-
-    const currentLevel = aalRes.data?.currentLevel || 'aal1';
-    const nextLevel = aalRes.data?.nextLevel || 'aal1';
-    const totpFactors = factorsRes.data?.totp || [];
-    const verifiedTotpFactors = totpFactors.filter((f) => f.status === 'verified');
-    const mfaRequired = nextLevel === 'aal2' && currentLevel !== 'aal2' && verifiedTotpFactors.length > 0;
-
-    return {
-      ok: true,
-      currentLevel,
-      nextLevel,
-      factors: totpFactors,
-      verifiedTotpFactors,
-      mfaRequired,
-    };
   },
 
   async enrollTotp({ friendlyName = 'OWL Authenticator' } = {}) {
@@ -211,6 +245,8 @@ export const authService = {
     if (enrollErr || !data?.totp) {
       return { ok: false, error: mapAuthErrorToArabic(enrollErr) };
     }
+    cachedMfaStatus = null;
+    mfaStatusPromise = null;
 
     return {
       ok: true,
@@ -237,7 +273,7 @@ export const authService = {
       return { ok: false, error: mapAuthErrorToArabic(verifyErr) };
     }
 
-    cachedIdentity = null;
+    clearAuthCaches();
     await this.getCurrentIdentity({ forceRefresh: true });
     window.dispatchEvent(new CustomEvent('owl:auth-changed', { detail: { mfaVerified: true } }));
 
@@ -252,7 +288,7 @@ export const authService = {
     const { error: unErr } = await client.auth.mfa.unenroll({ factorId });
     if (unErr) return { ok: false, error: mapAuthErrorToArabic(unErr) };
 
-    cachedIdentity = null;
+    clearAuthCaches();
     await this.getCurrentIdentity({ forceRefresh: true });
     return { ok: true, message: 'تم إلغاء تفعيل التحقق بخطوتين.' };
   },
@@ -350,6 +386,7 @@ export const authService = {
     if (verifyErr) return { ok: false, error: mapAuthErrorToArabic(verifyErr) };
 
     cachedIdentity = null;
+    identityPromise = null;
     await this.getCurrentIdentity({ forceRefresh: true });
     window.dispatchEvent(new CustomEvent('owl:auth-changed', { detail: { verified: true } }));
 
@@ -398,7 +435,7 @@ export const authService = {
   },
 
   async logout({ allSessions = false } = {}) {
-    cachedIdentity = null;
+    clearAuthCaches();
     const { client } = await getSupabaseClient();
     if (client) {
       const { error } = await client.auth.signOut({ scope: allSessions ? 'global' : 'local' });
@@ -417,7 +454,7 @@ export const authService = {
     const { client } = await getSupabaseClient();
     if (!client) return () => {};
     const { data } = client.auth.onAuthStateChange((event, session) => {
-      cachedIdentity = null;
+      clearAuthCaches();
       callback(event, session);
     });
     return () => data?.subscription?.unsubscribe?.();
