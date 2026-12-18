@@ -259,6 +259,9 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: 'gemini-4-hydrogen',
         store: false,
+        generation_config: {
+          thinking_level: 'low',
+        },
         input: [
           { type: 'text', text: prompt },
           {
@@ -273,7 +276,7 @@ Deno.serve(async (req: Request) => {
           schema: RESPONSE_SCHEMA,
         },
       }),
-      signal: AbortSignal.timeout(55000),
+      signal: AbortSignal.timeout(90000),
     });
 
     if (!aiRes.ok) {
