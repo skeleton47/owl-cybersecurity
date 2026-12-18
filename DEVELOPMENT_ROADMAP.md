@@ -23,12 +23,12 @@
 
 ## Milestone 4 — Server-Side Cybersecurity Engines (Making Analysis Real) *(In Progress)*
 - [x] Edge Function `analyze-content`: SSRF-safe Cloudflare DoH DNS A/MX check, IDN/Punycode homograph detection, Levenshtein typosquatting against Egyptian brand domains, Egyptian Arabic fraud scoring, and RLS-enforced persistence.
-- [ ] Optional external threat-intelligence feeds (Google Safe Browsing / VirusTotal) wired via server-side Edge Function secrets.
+- [x] Edge Function `analyze-content` v4 upgraded with **Google Safe Browsing v4** (`GOOGLE_SAFE_BROWSING_API_KEY`) and **VirusTotal v3** domain reputation (`VIRUSTOTAL_API_KEY`) in parallel with Cloudflare DoH DNS; persists `reputation_meta` and transparently reports `not_configured` until optional keys are added.
 - [x] Edge Function `analyze-voice` v3 deployed & **verified live E2E** (`ACTIVE`, `verify_jwt: true`, `gemini-4-hydrogen`, `thinking_level: 'low'`, `90s` timeout, `store: false`): 12 MB limit, MIME allowlist + magic-byte validation (`400` verified on fake file), verbatim ASR transcription (`200` on real WAV), structured Egyptian Arabic fraud analysis (`95 high`), honest TTS/deepfake caveat, PostgreSQL persistence (`scan_history` + `audio_analysis` + `auto_deleted_at` + `scan.created` audit event).
 
-## Milestone 5 — Real AI Assistant & Threat Intelligence *(In Progress)*
+## Milestone 5 — Real AI Assistant & Threat Intelligence *(Done)*
 - [x] Edge Function `owl-assistant` v1 deployed & **verified live E2E** (`ACTIVE`, `verify_jwt: true`, `gemini-3.5-flash-lite`, `thinking_level: 'minimal'`, `store: false`): authenticated Egyptian Arabic chat (`1.1–1.8s` latency), RLS-enforced latest-5 scan context from PostgreSQL, prompt-injection defense, allowlisted `suggested_route` links, XSS-safe rendering, transparent signed-out guest mode on `index.html`.
-- [ ] Real aggregated threat intelligence campaigns table fed from anonymized opted-in high-risk detections.
+- [x] Privacy-safe real aggregated Threat Intelligence feeds (Migrations `008`–`009`): `threat_intelligence_events` (zero PII, hour-truncated timestamps, read-only `authenticated` RLS) + automatic trigger from non-demo `warn`/`high` scans + `SECURITY INVOKER` `get_threat_intelligence_summary` RPC + live UI with optional Demo preview toggle.
 
 ## Milestone 6 — Enterprise Hardening, MFA & HttpOnly Cookie BFF
 - Optional TOTP Multi-Factor Authentication (Supabase Auth MFA).

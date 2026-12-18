@@ -38,33 +38,37 @@
           <option value="7d">آخر 7 أيام</option>
           <option value="90d">آخر 90 يوم</option>
         </select>
+        <span id="threat-source-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-primary/15 border border-primary/40 text-primary font-label text-label-sm">بيانات حية من PostgreSQL</span>
+        <button id="threat-demo-toggle" type="button" class="px-gutter-sm py-gutter-xs rounded bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary font-label text-label-sm transition-colors">
+          معاينة بيانات عرض (Demo)
+        </button>
       </section>
 
       <!-- 6 Main Stats -->
       <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
         <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
           <span class="font-label text-label-sm text-on-surface-variant">إجمالي التهديدات المكتشفة</span>
-          <p id="stat-total" class="font-mono text-headline-lg text-primary tabular-nums mt-gutter-xs">2,418</p>
+          <p id="stat-total" class="font-mono text-headline-lg text-primary tabular-nums mt-gutter-xs">—</p>
         </article>
         <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
           <span class="font-label text-label-sm text-on-surface-variant">عدد محاولات التصيد</span>
-          <p id="stat-phishing" class="font-mono text-headline-lg text-secondary tabular-nums mt-gutter-xs">1,890</p>
+          <p id="stat-phishing" class="font-mono text-headline-lg text-secondary tabular-nums mt-gutter-xs">—</p>
         </article>
         <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
           <span class="font-label text-label-sm text-on-surface-variant">عدد حالات الاحتيال الصوتي</span>
-          <p id="stat-voice" class="font-mono text-headline-lg text-tertiary-container tabular-nums mt-gutter-xs">528</p>
+          <p id="stat-voice" class="font-mono text-headline-lg text-tertiary-container tabular-nums mt-gutter-xs">—</p>
         </article>
         <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
           <span class="font-label text-label-sm text-on-surface-variant">أكتر العلامات التجارية استهدافاً</span>
-          <p id="stat-top-brands" class="font-headline text-headline-md text-on-surface mt-gutter-xs">InstaPay / Fawry / البنوك</p>
+          <p id="stat-top-brands" class="font-headline text-headline-md text-on-surface mt-gutter-xs">—</p>
         </article>
         <article class="owl-card bg-surface-container border border-outline-variant rounded-md p-gutter-lg">
           <span class="font-label text-label-sm text-on-surface-variant">أكتر أنواع الاحتيال انتشاراً</span>
-          <p id="stat-top-pattern" class="font-headline text-headline-md text-on-surface mt-gutter-xs">تحديث بيانات المحفظة</p>
+          <p id="stat-top-pattern" class="font-headline text-headline-md text-on-surface mt-gutter-xs">—</p>
         </article>
         <article class="owl-card bg-surface-container border border-secondary-container rounded-md p-gutter-lg">
           <span class="font-label text-label-sm text-secondary">مستوى التهديدات الحالي</span>
-          <p id="stat-threat-level" class="font-headline text-headline-md text-secondary mt-gutter-xs">مرتفع — موجة SMS نشطة</p>
+          <p id="stat-threat-level" class="font-headline text-headline-md text-secondary mt-gutter-xs">جاري التحميل...</p>
         </article>
       </section>
 
@@ -79,7 +83,7 @@
           <h2 class="font-headline text-headline-sm text-on-surface">الكلمات المتكررة في الرسائل الاحتيالية</h2>
           <div id="threat-keywords-list" class="flex flex-wrap gap-gutter-sm"></div>
           <h3 class="font-headline text-headline-sm text-on-surface mt-gutter-sm">مؤشرات الاحتيال الصوتي</h3>
-          <p class="font-body text-body-md text-on-surface-variant">54% من التسجيلات المشبوهة بتجمع بين انتحال صفة خدمة العملاء وطلب تحويل سريع على محفظة إلكترونية.</p>
+          <p id="threat-voice-insight" class="font-body text-body-md text-on-surface-variant">جاري حساب نسبة مؤشرات الاحتيال الصوتي من قاعدة البيانات...</p>
         </article>
       </section>
 

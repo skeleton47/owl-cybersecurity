@@ -1,6 +1,79 @@
 /**
- * Threat Intelligence Dataset & Filtering Service (Demo Data).
+ * Threat Intelligence Service.
+ * - `fetchLiveThreatIntel`: REAL privacy-safe aggregated feed from PostgreSQL via
+ *   `get_threat_intelligence_summary` RPC (zero PII, zero raw user text/URLs).
+ * - `queryThreatIntel`: explicit Demo preview dataset used ONLY when user clicks
+ *   the Demo preview toggle.
  */
+
+import { getSupabaseClient } from './supabase-client.js';
+
+export async function fetchLiveThreatIntel({ search = '', category = 'all', timeframe = '30d' } = {}) {
+  const days = timeframe === '7d' ? 7 : timeframe === '90d' ? 90 : 30;
+  const cat = ['phishing', 'voice'].includes(category) ? category : 'all';
+  const cleanSearch = String(search || '').trim().slice(0, 64);
+
+  const { client } = await getSupabaseClient();
+  if (!client) {
+    return { ok: false, error: 'قاعدة البيانات مش متوصلة حالياً.' };
+  }
+
+  const { data, error } = await client.rpc('get_threat_intelligence_summary', {
+    p_days: days,
+    p_category: cat,
+    p_search: cleanSearch,
+  });
+
+  if (error || !data) {
+    return { ok: false, error: 'تعذر تحميل بيانات استخبارات التهديدات الحية حالياً.' };
+  }
+
+  const totalCount = Number(data.totalCount || 0);
+  const phishingCount = Number(data.phishingCount || 0);
+  const voiceCount = Number(data.voiceCount || 0);
+  const highCount = Number(data.highCount || 0);
+  const brandBreakdown = Array.isArray(data.brandBreakdown) ? data.brandBreakdown : [];
+  const keywords = Array.isArray(data.keywords) ? data.keywords : [];
+  const campaigns = Array.isArray(data.campaigns)
+    ? data.campaigns.map((c) => ({
+        brand: String(c.brand || ''),
+        category: String(c.category || 'phishing'),
+        typeLabel: String(c.typeLabel || ''),
+        pattern: String(c.pattern || ''),
+        count: Number(c.count || 0),
+        severity: c.severity === 'high' ? 'high' : 'warn',
+        lastSeen: c.lastSeen || null,
+        engines: Array.isArray(c.engines) ? c.engines : [],
+        summary: `تم رصد ${Number(c.count || 0)} حالة مجمعة ومجهولة الهوية خلال آخر ${days} يوم.`,
+      }))
+    : [];
+
+  return {
+    ok: true,
+    live: true,
+    windowDays: days,
+    voiceComboPct: Number(data.voiceComboPct || 0),
+    campaigns,
+    brandBreakdown,
+    keywords,
+    stats: {
+      totalCount,
+      phishingCount,
+      voiceCount,
+      topBrandsLabel: brandBreakdown.slice(0, 3).map((b) => b.brand).join(' / ') || 'لسه مفيش رصد',
+      topPattern: campaigns[0]?.pattern || 'لسه مفيش نمط متكرر',
+      threatLevel:
+        totalCount === 0
+          ? 'هادئ — لا توجد تهديدات مسجلة'
+          : highCount >= 5
+            ? 'مرتفع — نشاط خطير مرصود'
+            : highCount > 0
+              ? 'متوسط — حالات عالية الخطورة مسجلة'
+              : 'منخفض — تحذيرات للمتابعة',
+      isHighAlert: highCount >= 5,
+    },
+  };
+}
 
 const THREAT_CAMPAIGNS = [
   {

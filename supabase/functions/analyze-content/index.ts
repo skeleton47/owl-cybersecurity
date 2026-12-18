@@ -154,6 +154,104 @@ async function checkDnsViaDoH(domain: string): Promise<{ resolves: boolean; hasM
   }
 }
 
+interface SafeBrowsingResult {
+  configured: boolean;
+  status: 'not_configured' | 'clean' | 'threat' | 'error';
+  matches: string[];
+}
+
+async function checkGoogleSafeBrowsing(rawUrl: string): Promise<SafeBrowsingResult> {
+  const apiKey = Deno.env.get('GOOGLE_SAFE_BROWSING_API_KEY');
+  if (!apiKey) return { configured: false, status: 'not_configured', matches: [] };
+  if (!rawUrl) return { configured: true, status: 'clean', matches: [] };
+
+  const normalizedUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+  try {
+    const res = await fetch(
+      `https://safebrowsing.googleapis.com/v4/threatMatches:find?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client: { clientId: 'owl-cybersecurity', clientVersion: '2.0.0' },
+          threatInfo: {
+            threatTypes: ['MALWARE', 'SOCIAL_ENGINEERING', 'UNWANTED_SOFTWARE', 'POTENTIALLY_HARMFUL_APPLICATION'],
+            platformTypes: ['ANY_PLATFORM'],
+            threatEntryTypes: ['URL'],
+            threatEntries: [{ url: normalizedUrl }],
+          },
+        }),
+        signal: AbortSignal.timeout(3500),
+      }
+    );
+    if (!res.ok) {
+      console.error('[analyze-content] Safe Browsing status:', res.status);
+      return { configured: true, status: 'error', matches: [] };
+    }
+    const json = await res.json() as { matches?: Array<{ threatType?: string }> };
+    const matches = Array.isArray(json?.matches)
+      ? Array.from(new Set(json.matches.map((m) => String(m.threatType || 'THREAT')).slice(0, 5)))
+      : [];
+    return { configured: true, status: matches.length ? 'threat' : 'clean', matches };
+  } catch (err) {
+    console.error('[analyze-content] Safe Browsing err:', (err as Error)?.name || 'Unknown');
+    return { configured: true, status: 'error', matches: [] };
+  }
+}
+
+interface VirusTotalResult {
+  configured: boolean;
+  status: 'not_configured' | 'clean' | 'suspicious' | 'malicious' | 'unknown' | 'error';
+  malicious: number;
+  suspicious: number;
+  harmless: number;
+  undetected: number;
+}
+
+async function checkVirusTotalDomain(domain: string): Promise<VirusTotalResult> {
+  const apiKey = Deno.env.get('VIRUSTOTAL_API_KEY');
+  if (!apiKey) {
+    return { configured: false, status: 'not_configured', malicious: 0, suspicious: 0, harmless: 0, undetected: 0 };
+  }
+  if (!domain || !/^[a-z0-9.-]+$/i.test(domain)) {
+    return { configured: true, status: 'unknown', malicious: 0, suspicious: 0, harmless: 0, undetected: 0 };
+  }
+
+  // Privacy: query domain reputation only (never forwards private URL query tokens/paths)
+  try {
+    const res = await fetch(`https://www.virustotal.com/api/v3/domains/${encodeURIComponent(domain)}`, {
+      method: 'GET',
+      headers: { 'x-apikey': apiKey, accept: 'application/json' },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.status === 404) {
+      return { configured: true, status: 'unknown', malicious: 0, suspicious: 0, harmless: 0, undetected: 0 };
+    }
+    if (!res.ok) {
+      console.error('[analyze-content] VirusTotal status:', res.status);
+      return { configured: true, status: 'error', malicious: 0, suspicious: 0, harmless: 0, undetected: 0 };
+    }
+    const json = await res.json() as {
+      data?: { attributes?: { last_analysis_stats?: Record<string, number> } };
+    };
+    const stats = json?.data?.attributes?.last_analysis_stats || {};
+    const malicious = Number(stats.malicious || 0);
+    const suspicious = Number(stats.suspicious || 0);
+    const harmless = Number(stats.harmless || 0);
+    const undetected = Number(stats.undetected || 0);
+    const status =
+      malicious >= 2
+        ? 'malicious'
+        : malicious === 1 || suspicious >= 2
+          ? 'suspicious'
+          : 'clean';
+    return { configured: true, status, malicious, suspicious, harmless, undetected };
+  } catch (err) {
+    console.error('[analyze-content] VirusTotal err:', (err as Error)?.name || 'Unknown');
+    return { configured: true, status: 'error', malicious: 0, suspicious: 0, harmless: 0, undetected: 0 };
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const cors = buildCorsHeaders(req);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -274,8 +372,19 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // 4. Real server-side DNS-over-HTTPS reputation check
-  const dns = domain ? await checkDnsViaDoH(domain) : { resolves: false, hasMx: false, recordCount: 0 };
+  // 4. Real server-side DNS-over-HTTPS + Google Safe Browsing v4 + VirusTotal v3 (parallel, zero SSRF)
+  const [dns, safeBrowsing, virusTotal] = domain
+    ? await Promise.all([
+        checkDnsViaDoH(domain),
+        checkGoogleSafeBrowsing(cleanUrl),
+        checkVirusTotalDomain(domain),
+      ])
+    : [
+        { resolves: false, hasMx: false, recordCount: 0 },
+        { configured: Boolean(Deno.env.get('GOOGLE_SAFE_BROWSING_API_KEY')), status: Deno.env.get('GOOGLE_SAFE_BROWSING_API_KEY') ? 'clean' : 'not_configured', matches: [] } as SafeBrowsingResult,
+        { configured: Boolean(Deno.env.get('VIRUSTOTAL_API_KEY')), status: Deno.env.get('VIRUSTOTAL_API_KEY') ? 'clean' : 'not_configured', malicious: 0, suspicious: 0, harmless: 0, undetected: 0 } as VirusTotalResult,
+      ];
+
   if (domain && !ipLit) {
     if (!dns.resolves && riskScore >= 32) {
       reasons.push('فحص DNS الحقيقي على السيرفر بيوضح إن الدومين مش مربوط بسيرفر نشط حالياً (غالباً رابط مؤقت اتوقف أو جديد).');
@@ -284,6 +393,25 @@ Deno.serve(async (req: Request) => {
       reasons.push('الدومين شغال لكن معندوش سجلات بريد (MX) زي الشركات الرسمية.');
     }
   }
+
+  if (safeBrowsing.status === 'threat') {
+    riskScore += 75;
+    matchedPhrases.push('رصد Google Safe Browsing');
+    reasons.push(`Google Safe Browsing رصد إن الرابط ده خطير (${safeBrowsing.matches.join(', ')}) — تصيد أو برمجية ضارة.`);
+  }
+  if (virusTotal.status === 'malicious') {
+    riskScore += 70;
+    matchedPhrases.push('رصد VirusTotal ضار');
+    reasons.push(`VirusTotal: ${virusTotal.malicious} محرك حماية عالمي صنّف الدومين ده كخطير/ضار.`);
+  } else if (virusTotal.status === 'suspicious') {
+    riskScore += 38;
+    matchedPhrases.push('رصد VirusTotal مشبوه');
+    reasons.push(`VirusTotal: ${virusTotal.malicious} محرك ضار و${virusTotal.suspicious} محرك مشبوه أبلغوا عن الدومين.`);
+  }
+
+  const engineName = (safeBrowsing.configured || virusTotal.configured)
+    ? 'server_reputation_v2'
+    : 'server_heuristic_v1';
 
   // 5. Linguistic fraud checks
   for (const group of HIGH_RISK_PHRASES) {
@@ -347,7 +475,11 @@ Deno.serve(async (req: Request) => {
     reasons,
     advice,
     dnsInfo: domain ? dns : null,
-    engine: 'server_heuristic_v1',
+    reputation: {
+      safeBrowsing,
+      virusTotal,
+    },
+    engine: engineName,
   };
 
   let scanId: string | null = null;
@@ -373,7 +505,7 @@ Deno.serve(async (req: Request) => {
         risk_score: riskScore,
         headline,
         advice,
-        analysis_engine: 'server_heuristic_v1',
+        analysis_engine: engineName,
         is_demo_sample: false,
       })
       .select('id')
@@ -407,7 +539,7 @@ Deno.serve(async (req: Request) => {
           is_shortener: isShortener,
           is_ip_literal: ipLit,
           suspicious_tld: suspiciousTld,
-          reputation_meta: { dns },
+          reputation_meta: { dns, safeBrowsing, virusTotal },
         }));
       }
       await Promise.all(writes);

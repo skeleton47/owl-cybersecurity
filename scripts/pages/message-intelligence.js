@@ -170,14 +170,16 @@ export function mountPage() {
           applyResultToView(result);
           const engineBadge = document.getElementById('risk-engine-badge');
           if (engineBadge) {
-            engineBadge.textContent = result.engine === 'server_heuristic_v1'
-              ? 'تحليل خادم فعلي (DNS + Typosquatting)'
-              : 'تحليل محلي (محاكاة ذكية)';
+            engineBadge.textContent = result.engine === 'server_reputation_v2'
+              ? 'تحليل خادم + قواعد سمعة عالمية'
+              : result.engine === 'server_heuristic_v1'
+                ? 'تحليل خادم فعلي (DNS + Typosquatting)'
+                : 'تحليل محلي (محاكاة ذكية)';
           }
           scanning = false;
           if (analyzeBtn) analyzeBtn.disabled = false;
           showToast(
-            result.engine === 'server_heuristic_v1' && saveToHistory
+            (result.engine === 'server_reputation_v2' || result.engine === 'server_heuristic_v1') && saveToHistory
               ? 'تم التحليل على السيرفر وحفظه في قاعدة البيانات!'
               : 'تم التحليل بنجاح.',
             'success'
@@ -280,6 +282,51 @@ function applyResultToView(res) {
   setText('res-ssl', res.sslStatus);
   setText('res-impersonation', res.impersonation);
   setText('res-similarity', res.similarity);
+
+  const repRow = document.getElementById('res-reputation-row');
+  if (repRow) {
+    repRow.innerHTML = '';
+    const makeBadge = (label, tone) =>
+      el('span', {
+        className:
+          tone === 'danger'
+            ? 'px-2 py-0.5 rounded bg-secondary-container text-on-secondary-container font-label text-[11px]'
+            : tone === 'warn'
+              ? 'px-2 py-0.5 rounded bg-tertiary-container text-on-tertiary-container font-label text-[11px]'
+              : tone === 'ok'
+                ? 'px-2 py-0.5 rounded bg-primary/15 border border-primary/40 text-primary font-label text-[11px]'
+                : 'px-2 py-0.5 rounded bg-surface-container-high border border-outline-variant text-on-surface-variant font-label text-[11px]',
+        text: label,
+      });
+
+    if (res.dnsInfo) {
+      repRow.appendChild(
+        makeBadge(
+          res.dnsInfo.resolves ? (res.dnsInfo.hasMx ? 'DNS: نشط (A + MX)' : 'DNS: نشط (بدون MX)') : 'DNS: غير نشط',
+          res.dnsInfo.resolves ? 'ok' : 'warn'
+        )
+      );
+    }
+    const gsb = res.reputation?.safeBrowsing;
+    if (gsb) {
+      if (!gsb.configured) repRow.appendChild(makeBadge('Safe Browsing: غير مفعّل (ناقص مفتاح)', 'muted'));
+      else if (gsb.status === 'threat') repRow.appendChild(makeBadge('Safe Browsing: تهديد مرصود!', 'danger'));
+      else if (gsb.status === 'clean') repRow.appendChild(makeBadge('Safe Browsing: لم يُرصد خطر', 'ok'));
+      else repRow.appendChild(makeBadge('Safe Browsing: خطأ مؤقت', 'warn'));
+    }
+    const vt = res.reputation?.virusTotal;
+    if (vt) {
+      if (!vt.configured) repRow.appendChild(makeBadge('VirusTotal: غير مفعّل (ناقص مفتاح)', 'muted'));
+      else if (vt.status === 'malicious') repRow.appendChild(makeBadge(`VirusTotal: ${vt.malicious} محرك ضار!`, 'danger'));
+      else if (vt.status === 'suspicious') repRow.appendChild(makeBadge(`VirusTotal: ${vt.suspicious} مشبوه`, 'warn'));
+      else if (vt.status === 'clean') repRow.appendChild(makeBadge('VirusTotal: نظيف', 'ok'));
+      else if (vt.status === 'unknown') repRow.appendChild(makeBadge('VirusTotal: دومين غير مفحوص سابقاً', 'muted'));
+      else repRow.appendChild(makeBadge('VirusTotal: خطأ مؤقت', 'warn'));
+    }
+    if (!res.dnsInfo && !gsb && !vt) {
+      repRow.appendChild(makeBadge('اضغط «حلل المحتوى» لتفعيل الفحص على السيرفر', 'muted'));
+    }
+  }
 
   const phrasesWrap = document.getElementById('res-phrases');
   if (phrasesWrap) {
