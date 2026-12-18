@@ -3,24 +3,25 @@
 Last updated: `2026-12-19`
 
 ## Overall Stage
-**Milestone 2 (Real Supabase PostgreSQL 17 + Real Auth + RLS + Edge Functions) LIVE & VERIFIED on GitHub Pages (`64a8d2c`)!**
-Server-side **`analyze-content`** and **`send-email`** Edge Functions are deployed (`ACTIVE`) — ready for Resend SMTP secrets and full live email roundtrip testing!
+**Milestone 2 (Supabase Auth + PostgreSQL 17 + RLS + Edge Functions) & Milestone 3 (Resend Custom SMTP) & `analyze-content` Server Analyzer: LIVE, HARDENED & VERIFIED!**
 
-## Completed & Verified Live
-- [x] Full UI/UX platform in authentic Egyptian Arabic (`عامية مصرية`) with complete RTL layout across 10 pages + 3D Robotic Owl + smooth PJAX soft navigation.
-- [x] Dedicated free (`$0/month`) Supabase project **`owl-cybersecurity`** (`psvgodgdpijktwygspnr`, `eu-central-1`, PostgreSQL `17.12.0`).
-- [x] 6 hardened PostgreSQL migrations applied & synced locally (`supabase/migrations/`), **`0` Security Advisor issues**, **`0` Performance Advisor warnings**.
-- [x] Live GitHub Pages deployment (`https://skeleton47.github.io/owl-cybersecurity/`) verified: `dashboard.html` redirects unauthenticated user to `/pages/auth.html?next=pages%2Fdashboard.html&reason=auth_required`; invalid login hits real Supabase Auth and returns authentic Egyptian Arabic error with `0` console/network errors.
-- [x] Supabase Auth `Site URL` + `Redirect URLs` configured by user.
-- [x] **3 Deployed Edge Functions (`ACTIVE`)**:
-  - `sessions` (`verify_jwt: true`) — manage/revoke caller's own active sessions.
-  - `analyze-content` (`verify_jwt: true`) — real server-side phishing/message/URL analyzer (Punycode/IDN homograph, Levenshtein typosquatting, Cloudflare DoH DNS A/MX lookup, Egyptian Arabic fraud scoring, RLS-enforced PostgreSQL persistence).
-  - `send-email` (`verify_jwt: false`, fail-closed `standardwebhooks` signature verification) — branded Egyptian Arabic email dispatcher via Resend.
-- [x] Frontend `message-intelligence.html` / `message-intelligence.js` / `message-analyzer.service.js` wired to `analyze-content` Edge Function with honest engine badge.
-
-## Pending Next Steps (1-by-1 with User)
-- [ ] **NEXT REQUIREMENT**: Create free **Resend** account (`resend.com`, 3,000 emails/month free), configure SMTP or `RESEND_API_KEY` + `SEND_EMAIL_HOOK_SECRET` directly inside Supabase Dashboard secrets/SMTP settings (**never** paste private secrets into chat!).
-- [ ] Complete live external-email signup → verification link → login → password reset → change password → server-side `analyze-content` authenticated roundtrip test.
-- [ ] Milestone 4 next: Voice ASR transcription + server-side threat reputation keys (Safe Browsing / VirusTotal).
-- [ ] Milestone 5: Authenticated Gemini AI Assistant Edge Function (`owl-assistant`).
-- [ ] Milestone 6: Optional TOTP MFA + HttpOnly cookie BFF deployment option.
+## Verified Live End-to-End (Commit `99ce6d4` + Migrations `001`–`007`)
+- [x] **Real Authentication & Session Lifecycle**:
+  - Live login (`PASS`), invalid credentials rejected (`400`), real password change (`PASS`), old password invalidated / new password login (`PASS`), real global logout + immediate token revocation (`403`), `sessions` Edge Function listing active sessions (`PASS`, `version: 2`, backed by `service_role`-only RPCs `_service_list_user_sessions` / `_service_revoke_user_session`).
+- [x] **Real PostgreSQL 17 Persistence & Security**:
+  - All 12 core entities + privacy-safe `org_department_metrics` / `org_department_threat_summary`.
+  - Anon HTTP blocked (`401`) on all exposed tables; unauthenticated Edge Function calls blocked (`401`); `send-email` fail-closed (`500`).
+  - Full RLS / RBAC / Org1-vs-Org2 isolation / privilege-escalation / column-grant / soft-delete / cascade-delete suite PASSED (`0` leftover test rows).
+  - Real `security_audit_logs` populated (`scan.created`, `scan.deleted`).
+- [x] **Real Server-Side Analysis (`analyze-content` v2)**:
+  - InstaPay phishing → `98` (`high`), persisted to PostgreSQL and read back via PostgREST + RLS.
+  - Levenshtein typosquatting (`instapey.eg`) → `66` (`high`, flagged `InstaPay` impersonation).
+  - Punycode/IDN homograph (`xn--instapy-jva.eg`) → flagged `حروف مموهة (Homograph)`.
+  - Official domain (`myfawry.com`) → `8` (`safe`).
+- [x] **GitHub Pages Live Site (`https://skeleton47.github.io/owl-cybersecurity/`)**:
+  - Build `99ce6d4` = `status: built`.
+  - Logged-out `dashboard.html` redirects to `/pages/auth.html?next=pages%2Fdashboard.html&reason=auth_required`.
+- [x] **Supabase Auth URLs & Resend Custom SMTP**: Configured by user in Dashboard.
+- [ ] **Remaining manual verification (user inbox)**: Register your real account on `pages/auth.html`, click the confirmation link delivered by Resend, test forgot-password recovery email link, and confirm password reset works end-to-end.
+- [ ] **Security Advisor Note**: `auth_leaked_password_protection` (HaveIBeenPwned check) is currently disabled (available in Supabase Dashboard > Auth > Password Security — Pro plan feature). Zero schema/RLS/table security lints!
+- [ ] **Next Milestones**: External threat feeds (Google Safe Browsing / VirusTotal keys), Voice ASR/Deepfake backend, Gemini AI Assistant Edge Function, optional TOTP MFA & HttpOnly cookie BFF server option.

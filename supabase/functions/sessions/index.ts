@@ -1,9 +1,7 @@
 /**
  * Authenticated Edge Function for managing the caller's own sessions.
- * Uses service-role ONLY on the server after strictly validating the caller JWT.
- *
- * GET    /sessions           -> List caller's own active sessions (without tokens!)
- * DELETE /sessions?id=<uuid> -> Revoke a specific session owned by caller
+ * Uses service-role ONLY on the server after strictly validating the caller JWT,
+ * calling tightly scoped `service_role`-only Postgres RPCs.
  */
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -11,9 +9,7 @@ import { buildCorsHeaders } from '../_shared/cors.ts';
 
 Deno.serve(async (req: Request) => {
   const cors = buildCorsHeaders(req);
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: cors });
-  }
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
@@ -50,21 +46,13 @@ Deno.serve(async (req: Request) => {
   });
 
   if (req.method === 'GET') {
-    const { data, error } = await adminClient
-      .schema('auth')
-      .from('sessions')
-      .select('id, created_at, updated_at, user_agent, ip, not_after')
-      .eq('user_id', user.id)
-      .order('updated_at', { ascending: false })
-      .limit(20);
-
+    const { data, error } = await adminClient.rpc('_service_list_user_sessions', { p_user_id: user.id });
     if (error) {
       return new Response(JSON.stringify({ error: 'تعذر جلب الجلسات النشطة حالياً.' }), {
         status: 500,
         headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
-
     return new Response(JSON.stringify({ sessions: data || [] }), {
       status: 200,
       headers: { ...cors, 'Content-Type': 'application/json' },
@@ -80,20 +68,16 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const { error } = await adminClient
-      .schema('auth')
-      .from('sessions')
-      .delete()
-      .eq('id', sessionId)
-      .eq('user_id', user.id);
-
+    const { error } = await adminClient.rpc('_service_revoke_user_session', {
+      p_user_id: user.id,
+      p_session_id: sessionId,
+    });
     if (error) {
       return new Response(JSON.stringify({ error: 'تعذر إنهاء الجلسة.' }), {
         status: 500,
         headers: { ...cors, 'Content-Type': 'application/json' },
       });
     }
-
     return new Response(JSON.stringify({ ok: true }), {
       status: 200,
       headers: { ...cors, 'Content-Type': 'application/json' },

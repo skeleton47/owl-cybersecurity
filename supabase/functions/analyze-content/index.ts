@@ -234,7 +234,7 @@ Deno.serve(async (req: Request) => {
   const typo = detectTyposquatting(domain);
   if (typo && !impersonatedBrand) {
     impersonatedBrand = typo.brand;
-    riskScore += 42;
+    riskScore += 58;
     reasons.push(`الدومين (${domain}) شبه جداً الدومين الرسمي (${typo.official}) وده مؤشر قوي على تقليد متعمد (Typosquatting).`);
     matchedPhrases.push('تقليد اسم دومين');
   }
