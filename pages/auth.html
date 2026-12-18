@@ -200,10 +200,13 @@
         <h2 class="font-headline text-headline-md text-on-surface">تأكيد البريد الإلكتروني</h2>
         <p class="font-body text-body-md text-on-surface-variant">
           بعتنالك رسالة تأكيد على <span id="verify-email-display" class="font-mono text-primary"></span>.
-          دوس على الرابط جوه الرسالة لتفعيل الحساب فوراً، أو اكتب كود الـ 6 أرقام لو وصلك في الرسالة.
         </p>
+        <div class="p-gutter-md rounded-md bg-surface-container-low border border-primary/40 text-body-sm text-on-surface">
+          <strong class="text-primary block mb-1">افتح رسالتك ودوس على رابط التأكيد</strong>
+          لو الرسالة وصلتك برابط (بدون كود)، دوس على الرابط مباشرة وهيتفعّل حسابك فوراً وتقدر ترجع تسجل دخول.
+        </div>
         <label class="flex flex-col gap-gutter-xs">
-          <span class="font-label text-label-lg text-on-surface">كود التحقق (6 أرقام)</span>
+          <span class="font-label text-label-sm text-on-surface-variant">أو اكتب كود التحقق (6 أرقام — لو وصلك في الرسالة)</span>
           <input id="verify-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-headline-sm text-center tracking-widest focus:border-primary focus:ring-1 focus:ring-primary">
         </label>
         <button id="verify-submit-btn" type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
