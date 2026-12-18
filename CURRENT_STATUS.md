@@ -3,7 +3,7 @@
 Last updated: `2026-12-19`
 
 ## Overall Stage
-**Milestone 2 (Supabase Auth + PostgreSQL 17 + RLS + Edge Functions), Milestone 3 (Resend Custom SMTP), `analyze-content` v4 (DoH + Safe Browsing + VirusTotal ready), `analyze-voice` v3 (Real Voice ASR), `owl-assistant` v1 (Real Gemini 3D Owl), AND Live Privacy-Safe Threat Intelligence Feeds (Migrations `008`–`009`): LIVE, HARDENED & VERIFIED END-TO-END!**
+**All Core Production Pillars LIVE, HARDENED & VERIFIED E2E: Supabase Auth + TOTP MFA (`AAL2`) + PostgreSQL 17 + RLS + Resend SMTP + `analyze-content` v4 (DoH + VirusTotal v3 LIVE + Safe Browsing ready) + `analyze-voice` v5 (`gemini-3.5-flash-lite`, `3.2–4.6s` Arabic ASR!) + `owl-assistant` v1 (`gemini-3.5-flash-lite`, `1.1–1.8s`!) + Privacy-Safe Threat Intelligence Feeds (Migrations `008`–`009`)!**
 
 ## Verified Live End-to-End (Commit `99ce6d4` + Migrations `001`–`007`)
 - [x] **Real Authentication & Session Lifecycle**:
@@ -15,10 +15,13 @@ Last updated: `2026-12-19`
   - Real `security_audit_logs` populated (`scan.created`, `scan.deleted`).
 - [x] **Real Server-Side Analysis (`analyze-content` v4 & `analyze-voice` v3)**:
   - `analyze-content` v4 (`ACTIVE`, `verify_jwt: true`, **`server_reputation_v2` LIVE!**): **VirusTotal v3 verified live** with `VIRUSTOTAL_API_KEY` set in Supabase Secrets (`myfawry.com` → `clean`, `0` malicious / `58` harmless / `34` undetected = `8 safe`; `testsafebrowsing.appspot.com` → `suspicious`, `1` malicious / `2` suspicious / `54` harmless / `35` undetected = `46 warn`). **Google Safe Browsing v4** (`GOOGLE_SAFE_BROWSING_API_KEY`) is wired and transparently returns `not_configured` until optionally added. Runs in parallel with Cloudflare DoH DNS, IDN/Punycode homograph, and Levenshtein typosquatting; persists `reputation_meta` into `url_analysis`.
-  - `analyze-voice` v3 (`ACTIVE`, `verify_jwt: true`, `gemini-4-hydrogen`, `thinking_level: 'low'`, `90s` timeout, `store: false`): **VERIFIED LIVE END-TO-END** with `GEMINI_API_KEY` set in Supabase Secrets!
-    - CORS (`204`), unauth/invalid JWT (`401`), fake non-audio file Magic-Byte rejection (`400`).
-    - Real spoken phishing WAV (`555.9 KB`, `audio/wav`) → **`200`** (`~58.9s`), verbatim ASR transcript, `risk_level: high` / `score: 95`, 5 suspicious phrases extracted, Egyptian Arabic advice, honest TTS/deepfake caveat (`45% — غير حاسم`).
-    - Confirmed PostgreSQL persistence (`scan_history` + `audio_analysis`, `analysis_engine = 'gemini-4-hydrogen'`, `auto_deleted_at` populated, `security_audit_logs`: `scan.created`), temp user fully cleaned up (`0` leftover rows).
+  - `analyze-voice` v5 (`ACTIVE`, `verify_jwt: true`, **`gemini-3.5-flash-lite`**, `thinking_level: 'minimal'`, `60s` timeout, `store: false`): **~13x–18x speedup verified live** over `gemini-4-hydrogen` (`58.9s` → **`3.2–4.6s`** on larger real Egyptian Arabic WAVs!):
+    - `scam_instapay_ar.wav` (`703.5 KB`, `ar-EG`) → **`200` in `4.58s`**, verbatim Arabic transcript, `high` / `95`, 4 exact suspicious phrases, honest TTS/deepfake caveat (`30% — غير حاسم`).
+    - `safe_delivery_ar.wav` (`668.6 KB`, `ar-EG`) → **`200` in `3.24s`**, verbatim Arabic transcript, `safe` / `10`, `0` false positives.
+    - Temp test user cleaned up (`0` leftover rows).
+- [x] **Real TOTP Multi-Factor Authentication (`2FA / AAL2`)**:
+  - Wired across `services/auth.service.js`, `services/auth-guard.js`, `pages/settings.html` / `scripts/pages/settings.js` (QR SVG safe data-URI + copyable secret + verify + unenroll modal), and `pages/auth.html` / `scripts/pages/auth.js` (`#panel-mfa` challenge).
+  - Verified live with real RFC 6238 HMAC-SHA1 TOTP code: login `aal1` → enroll `200` → bad code rejected `422` → valid TOTP verified `200` (**elevated to `aal2`**) → unenroll `200` (`0` leftover test rows).
 - [x] **Privacy-Safe Real Threat Intelligence Feeds (Migrations `008`–`009`)**:
   - Table `public.threat_intelligence_events` (zero PII, zero `user_id`/`org_id`/raw text/URLs, timestamps truncated to the hour, read-only for `authenticated`, `INSERT/UPDATE/DELETE/TRUNCATE` revoked) + automatic `SECURITY DEFINER` trigger `trg_publish_anonymized_threat_event` on `scan_history` (`warn`/`high` non-demo scans only).
   - `public.get_threat_intelligence_summary` RPC (`SECURITY INVOKER`, `search_path = ''`, `authenticated` only) powering `pages/threat-intelligence.html` live by default (with explicit optional Demo preview toggle + honest empty state).
@@ -35,4 +38,4 @@ Last updated: `2026-12-19`
 - [ ] **Remaining manual verification (user inbox)**: Paste `supabase/templates/confirm-signup.html` into Supabase Auth email template if not done yet (so the 6-digit OTP appears alongside the link), then test forgot-password recovery link.
 - [ ] **Security Advisor Note**: `auth_leaked_password_protection` (HaveIBeenPwned check) is currently disabled (available in Supabase Dashboard > Auth > Password Security — Pro plan feature). Zero schema/RLS/table security lints!
 - [ ] **Optional Setup Step (Google Safe Browsing v4)**: Add **`GOOGLE_SAFE_BROWSING_API_KEY`** in Supabase Dashboard → Edge Functions → Secrets (`https://supabase.com/dashboard/project/psvgodgdpijktwygspnr/functions/secrets`) to stack Google's phishing/malware blacklist on top of live VirusTotal v3 (`no redeploy needed`).
-- [ ] **Next Milestones**: Voice ASR latency tuning (optional benchmark vs `gemini-3.5-flash-lite`/`gemini-3.6-flash`), optional TOTP MFA & HttpOnly cookie BFF server option.
+- [ ] **Optional Next Milestone**: Thin Node.js/Edge BFF server for `HttpOnly; Secure; SameSite=Lax` cookie-based sessions + CSRF double-submit tokens + centralized rate limiting when deploying beyond static GitHub Pages.

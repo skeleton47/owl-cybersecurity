@@ -61,6 +61,14 @@ export async function enforceAuthGuard({ requireRoles = [] } = {}) {
     return identity;
   }
 
+  // Enforce TOTP MFA (AAL2) when the user has enabled a verified Authenticator factor
+  const mfa = await authService.getMfaStatus();
+  if (mfa.ok && mfa.mfaRequired) {
+    const next = encodeURIComponent(getSafeCurrentPath());
+    window.location.replace(`${APP_CONFIG.routes.auth}?mode=mfa&next=${next}`);
+    return { ...identity, ok: false, mfaRequired: true };
+  }
+
   if (!identity.emailVerified) {
     renderBanner(
       'owl-verify-banner',

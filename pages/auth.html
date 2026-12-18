@@ -218,6 +218,27 @@
         </div>
       </form>
 
+      <!-- Secondary Flow: TOTP 2FA Challenge (reached when user has MFA enabled) -->
+      <form id="panel-mfa" hidden novalidate class="auth-panel flex flex-col gap-gutter-md owl-animate-enter">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary" aria-hidden="true">verified_user</span>
+          <h2 class="font-headline text-headline-md text-on-surface">التحقق بخطوتين (2FA)</h2>
+        </div>
+        <p class="font-body text-body-md text-on-surface-variant">
+          افتح تطبيق المصادقة على موبايلك (Google Authenticator / Authy / 1Password) واكتب الكود المكون من 6 أرقام.
+        </p>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-variant">كود التحقق (6 أرقام)</span>
+          <input id="mfa-login-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" class="rounded bg-surface-container-lowest border border-outline-variant text-on-surface px-gutter-md py-gutter-sm font-mono text-headline-sm text-center tracking-widest focus:border-primary focus:ring-1 focus:ring-primary">
+        </label>
+        <button id="mfa-login-submit-btn" type="submit" class="w-full py-gutter-md rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+          تحقق وادخل الحساب
+        </button>
+        <button id="mfa-login-cancel-btn" type="button" class="self-center font-label text-label-sm text-on-surface-variant hover:text-secondary transition-colors">
+          رجوع وتسجيل الخروج
+        </button>
+      </form>
+
       <div id="auth-feedback" hidden>
         <span id="auth-feedback-text"></span>
         <a id="auth-feedback-action" href="./dashboard.html" class="font-label text-label-lg underline">دخول للوحة التحكم ←</a>

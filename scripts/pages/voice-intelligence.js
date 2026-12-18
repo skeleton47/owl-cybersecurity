@@ -344,8 +344,9 @@ function renderVoiceAnalysis(res) {
   const risk = getRiskMeta(res.level);
   setText('voice-file-name', res.filename);
   setText('voice-file-meta', res.meta);
-  setText('voice-engine-badge', res.engine === 'gemini-4-hydrogen' ? 'تفريغ وتحليل فعلي (gemini-4-hydrogen)' : 'عينة تجريبية');
-  setText('voice-deepfake-title', res.engine === 'gemini-4-hydrogen' ? 'احتمالية التزييف الصوتي (تقدير حذر عبر Gemini)' : 'احتمالية التزييف الصوتي (نموذج تجريبي)');
+  const isLiveAi = typeof res.engine === 'string' && res.engine.startsWith('gemini-');
+  setText('voice-engine-badge', isLiveAi ? `تفريغ وتحليل فعلي (${res.engine})` : 'عينة تجريبية');
+  setText('voice-deepfake-title', isLiveAi ? 'احتمالية التزييف الصوتي (تقدير حذر عبر Gemini)' : 'احتمالية التزييف الصوتي (نموذج تجريبي)');
 
   const badge = document.getElementById('voice-status-badge');
   if (badge) {
@@ -383,7 +384,7 @@ function renderVoiceAnalysis(res) {
     limitsList.innerHTML = '';
     for (const liText of res.limits) {
       const li = document.createElement('li');
-      if (res.engine === 'gemini-4-hydrogen') {
+      if (res.engine && res.engine.startsWith('gemini-')) {
         li.textContent = liText; // XSS-safe plain text for AI output
       } else {
         li.innerHTML = liText;

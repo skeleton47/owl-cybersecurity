@@ -42,6 +42,9 @@ function mapAuthErrorToArabic(err) {
   if (msg.includes('same password') || msg.includes('different from the old')) {
     return 'لازم كلمة المرور الجديدة تكون مختلفة عن الحالية.';
   }
+  if (msg.includes('invalid totp') || msg.includes('verification code failed') || msg.includes('invalid mfa')) {
+    return 'كود المصادقة (6 أرقام) مش صحيح أو اتغير — اكتب الكود الحالي من التطبيق وحاول تاني.';
+  }
   if (msg.includes('token has expired') || msg.includes('otp expired') || msg.includes('invalid token')) {
     return 'الرابط أو الكود انتهت صلاحيته أو اتستخدم قبل كده. اطلب واحد جديد وحاول تاني.';
   }
@@ -140,13 +143,118 @@ export const authService = {
 
     cachedIdentity = null;
     await this.getCurrentIdentity({ forceRefresh: true });
+
+    const mfa = await this.getMfaStatus();
+    if (mfa.ok && mfa.mfaRequired && mfa.verifiedTotpFactors.length > 0) {
+      return {
+        ok: true,
+        mfaRequired: true,
+        factorId: mfa.verifiedTotpFactors[0].id,
+        user: data.user,
+        message: 'فاضل خطوة واحدة! اكتب كود الـ 6 أرقام من تطبيق المصادقة (Authenticator).',
+      };
+    }
+
     window.dispatchEvent(new CustomEvent('owl:auth-changed', { detail: { user: data.user } }));
 
     return {
       ok: true,
+      mfaRequired: false,
       user: data.user,
       message: 'أهلاً بيك في OWL. تم تسجيل دخولك بنجاح.',
     };
+  },
+
+  async getMfaStatus() {
+    const { client, unconfigured, error } = await getSupabaseClient();
+    if (!client) return { ok: false, unconfigured, error, currentLevel: null, nextLevel: null, verifiedTotpFactors: [], mfaRequired: false };
+
+    const [aalRes, factorsRes] = await Promise.all([
+      client.auth.mfa.getAuthenticatorAssuranceLevel(),
+      client.auth.mfa.listFactors(),
+    ]);
+    if (aalRes.error || factorsRes.error) {
+      return { ok: false, error: mapAuthErrorToArabic(aalRes.error || factorsRes.error), verifiedTotpFactors: [], mfaRequired: false };
+    }
+
+    const currentLevel = aalRes.data?.currentLevel || 'aal1';
+    const nextLevel = aalRes.data?.nextLevel || 'aal1';
+    const totpFactors = factorsRes.data?.totp || [];
+    const verifiedTotpFactors = totpFactors.filter((f) => f.status === 'verified');
+    const mfaRequired = nextLevel === 'aal2' && currentLevel !== 'aal2' && verifiedTotpFactors.length > 0;
+
+    return {
+      ok: true,
+      currentLevel,
+      nextLevel,
+      factors: totpFactors,
+      verifiedTotpFactors,
+      mfaRequired,
+    };
+  },
+
+  async enrollTotp({ friendlyName = 'OWL Authenticator' } = {}) {
+    const { client, unconfigured, error } = await getSupabaseClient();
+    if (!client) return { ok: false, unconfigured, error };
+
+    // Clean up any stale unverified TOTP factors so retries always succeed cleanly
+    const existing = await client.auth.mfa.listFactors();
+    const unverified = (existing.data?.totp || []).filter((f) => f.status === 'unverified');
+    for (const f of unverified) {
+      await client.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+    }
+
+    const { data, error: enrollErr } = await client.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: `${friendlyName} (${new Date().toISOString().slice(0, 10)})`,
+    });
+    if (enrollErr || !data?.totp) {
+      return { ok: false, error: mapAuthErrorToArabic(enrollErr) };
+    }
+
+    return {
+      ok: true,
+      factorId: data.id,
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+      uri: data.totp.uri,
+    };
+  },
+
+  async verifyTotpCode({ factorId, code }) {
+    const codeErr = validateOtpCode(code);
+    if (codeErr) return { ok: false, error: codeErr };
+    if (!factorId) return { ok: false, error: 'تعذر العثور على عامل المصادقة. حاول تاني.' };
+
+    const { client, unconfigured, error } = await getSupabaseClient();
+    if (!client) return { ok: false, unconfigured, error };
+
+    const { error: verifyErr } = await client.auth.mfa.challengeAndVerify({
+      factorId,
+      code: String(code).trim(),
+    });
+    if (verifyErr) {
+      return { ok: false, error: mapAuthErrorToArabic(verifyErr) };
+    }
+
+    cachedIdentity = null;
+    await this.getCurrentIdentity({ forceRefresh: true });
+    window.dispatchEvent(new CustomEvent('owl:auth-changed', { detail: { mfaVerified: true } }));
+
+    return { ok: true, message: 'تمام! تم تأكيد كود التحقق بخطوتين (2FA) بنجاح.' };
+  },
+
+  async unenrollTotp({ factorId }) {
+    if (!factorId) return { ok: false, error: 'معرف عامل المصادقة غير صالح.' };
+    const { client, unconfigured, error } = await getSupabaseClient();
+    if (!client) return { ok: false, unconfigured, error };
+
+    const { error: unErr } = await client.auth.mfa.unenroll({ factorId });
+    if (unErr) return { ok: false, error: mapAuthErrorToArabic(unErr) };
+
+    cachedIdentity = null;
+    await this.getCurrentIdentity({ forceRefresh: true });
+    return { ok: true, message: 'تم إلغاء تفعيل التحقق بخطوتين.' };
   },
 
   async register({ accountType, fullName, email, password, confirmPassword, acceptTerms }) {

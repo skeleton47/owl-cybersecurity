@@ -75,6 +75,54 @@
         </button>
       </form>
 
+      <!-- Two-Factor Authentication (TOTP MFA) -->
+      <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="font-headline text-headline-sm text-on-surface">التحقق بخطوتين (2FA / Authenticator)</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">أضف طبقة حماية إضافية باستخدام Google Authenticator أو Authy أو 1Password.</p>
+          </div>
+          <span id="mfa-status-badge" class="px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant">جاري التحقق...</span>
+        </div>
+
+        <div id="mfa-factors-list" class="flex flex-col gap-gutter-xs"></div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="mfa-enroll-btn" type="button" class="px-gutter-lg py-gutter-sm rounded bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors">
+            تفعيل التحقق بخطوتين
+          </button>
+        </div>
+
+        <div id="mfa-enroll-box" hidden class="p-gutter-md rounded-md bg-surface-container-lowest border border-primary/50 flex flex-col md:flex-row gap-gutter-lg items-center">
+          <div class="p-3 bg-white rounded-md shrink-0">
+            <img id="mfa-qr-img" alt="رمز QR لتفعيل التحقق بخطوتين" class="w-40 h-40 block">
+          </div>
+          <div class="flex-1 flex flex-col gap-gutter-sm min-w-0 w-full">
+            <p class="font-body text-body-sm text-on-surface">
+              1. افتح تطبيق المصادقة وامسح رمز الـ QR ده (أو انسخ المفتاح اليدوي تحت).
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <code id="mfa-secret-code" dir="ltr" class="px-2.5 py-1 rounded bg-surface-container border border-outline-variant font-mono text-body-sm text-primary break-all"></code>
+              <button id="mfa-copy-secret" type="button" class="px-2.5 py-1 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface hover:border-primary transition-colors">
+                نسخ المفتاح
+              </button>
+            </div>
+            <p class="font-body text-body-sm text-on-surface">
+              2. اكتب الكود المكون من 6 أرقام اللي ظاهر في التطبيق عشان تأكد التفعيل:
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="mfa-verify-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="------" class="w-36 rounded bg-surface-container border border-outline-variant text-on-surface px-3 py-2 font-mono text-center tracking-widest focus:border-primary focus:ring-1 focus:ring-primary">
+              <button id="mfa-verify-btn" type="button" class="px-gutter-md py-2 rounded bg-primary-container text-on-primary-container font-label text-label-sm hover:bg-primary transition-colors">
+                تأكيد وتفعيل
+              </button>
+              <button id="mfa-cancel-btn" type="button" class="px-gutter-md py-2 rounded bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant hover:text-on-surface transition-colors">
+                إلغاء
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Notifications & Privacy -->
       <section class="bg-surface-container border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
         <h2 class="font-headline text-headline-sm text-on-surface">إعدادات الإشعارات والخصوصية</h2>

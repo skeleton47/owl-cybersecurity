@@ -30,6 +30,7 @@ const params = new URLSearchParams(window.location.search);
 const safeNextRel = sanitizeNextPath(params.get('next'), 'pages/dashboard.html');
 const safeNextUrl = resolvePath(safeNextRel);
 let pendingVerifyEmail = '';
+let pendingMfaFactorId = null;
 
 function showFeedback(ok, text, showDashboardLink = false) {
   if (!feedbackBox || !feedbackText) return;
@@ -126,6 +127,14 @@ loginForm?.addEventListener('submit', async (e) => {
   setSubmitting(loginBtn, false, 'ادخل على لوحة التحكم', 'بنتأكد من البيانات...');
 
   if (res.ok) {
+    if (res.mfaRequired && res.factorId) {
+      pendingMfaFactorId = res.factorId;
+      switchAuthTab('mfa');
+      showFeedback(true, res.message, false);
+      showToast(res.message, 'info');
+      setTimeout(() => document.getElementById('mfa-login-code')?.focus(), 100);
+      return;
+    }
     showFeedback(true, res.message, true);
     showToast(res.message, 'success');
     setTimeout(() => {
@@ -240,6 +249,35 @@ resetForm?.addEventListener('submit', async (e) => {
   }
 });
 
+// TOTP MFA Login Challenge Handler
+const mfaForm = document.getElementById('panel-mfa');
+const mfaSubmitBtn = document.getElementById('mfa-login-submit-btn');
+mfaForm?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = document.getElementById('mfa-login-code')?.value || '';
+  if (!pendingMfaFactorId) {
+    const mfa = await authService.getMfaStatus();
+    pendingMfaFactorId = mfa.verifiedTotpFactors?.[0]?.id || null;
+  }
+  setSubmitting(mfaSubmitBtn, true, 'تحقق وادخل الحساب', 'بنتأكد من الكود...');
+  const res = await authService.verifyTotpCode({ factorId: pendingMfaFactorId, code });
+  setSubmitting(mfaSubmitBtn, false, 'تحقق وادخل الحساب', 'بنتأكد من الكود...');
+  showFeedback(res.ok, res.ok ? res.message : res.error, res.ok);
+  showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+  if (res.ok) {
+    setTimeout(() => {
+      window.location.href = safeNextUrl;
+    }, 450);
+  }
+});
+
+document.getElementById('mfa-login-cancel-btn')?.addEventListener('click', async () => {
+  await authService.logout();
+  pendingMfaFactorId = null;
+  switchAuthTab('login');
+  showFeedback(true, 'تم إلغاء المحاولة وتسجيل الخروج.', false);
+});
+
 // Initialize mode / URL query feedback + real auth listener
 async function initAuthPageState() {
   const mode = params.get('mode');
@@ -247,6 +285,8 @@ async function initAuthPageState() {
 
   if (mode === 'reset') {
     switchAuthTab('reset');
+  } else if (mode === 'mfa') {
+    switchAuthTab('mfa');
   } else if (mode === 'verified') {
     switchAuthTab('login');
     showFeedback(true, 'تمام! تم تأكيد بريدك الإلكتروني بنجاح. تقدر تدخل دلوقتي.', false);
@@ -262,11 +302,19 @@ async function initAuthPageState() {
     }
   });
 
-  // Redirect already authenticated user away from login/register (except password reset)
+  // Redirect already authenticated user away from login/register (except password reset or required MFA)
   if (mode !== 'reset' && authService.isConfigured()) {
     const identity = await authService.getCurrentIdentity();
     if (identity.ok && identity.user && identity.emailVerified) {
-      window.location.replace(safeNextUrl);
+      const mfa = await authService.getMfaStatus();
+      if (mfa.ok && mfa.mfaRequired) {
+        pendingMfaFactorId = mfa.verifiedTotpFactors?.[0]?.id || null;
+        switchAuthTab('mfa');
+        return;
+      }
+      if (mode !== 'mfa') {
+        window.location.replace(safeNextUrl);
+      }
     }
   }
 }

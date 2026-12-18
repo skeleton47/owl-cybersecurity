@@ -1,7 +1,8 @@
 /**
  * OWL Real Voice Intelligence Edge Function (Egyptian Arabic ASR + Fraud Analysis).
  *
- * Model: `gemini-4-hydrogen` via Gemini Interactions API (`v1beta/interactions`)
+ * Model: `gemini-3.5-flash-lite` via Gemini Interactions API (`v1beta/interactions`)
+ *   with `thinking_level: 'minimal'` for fast low-latency Arabic ASR + fraud scoring.
  * Privacy: `store: false` — raw audio is processed in-memory only and NEVER written
  * to disk or storage buckets. `auto_deleted_at` is recorded on `public.audio_analysis`.
  *
@@ -15,6 +16,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { buildCorsHeaders } from '../_shared/cors.ts';
 
+const MODEL_ID = 'gemini-3.5-flash-lite';
 const MAX_AUDIO_BYTES = 12 * 1024 * 1024; // 12 MB -> ~16 MB base64 (under Gemini 20 MB inline limit)
 
 const ALLOWED_MIME_MAP: Record<string, string> = {
@@ -257,10 +259,10 @@ Deno.serve(async (req: Request) => {
         'Api-Revision': '2026-05-20',
       },
       body: JSON.stringify({
-        model: 'gemini-4-hydrogen',
+        model: MODEL_ID,
         store: false,
         generation_config: {
-          thinking_level: 'low',
+          thinking_level: 'minimal',
         },
         input: [
           { type: 'text', text: prompt },
@@ -276,7 +278,7 @@ Deno.serve(async (req: Request) => {
           schema: RESPONSE_SCHEMA,
         },
       }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(60000),
     });
 
     if (!aiRes.ok) {
@@ -309,13 +311,13 @@ Deno.serve(async (req: Request) => {
   const deepfakeNum = Math.max(0, Math.min(100, Math.round(Number(parsed.deepfake_score || 30))));
   const indicators = Array.isArray(parsed.indicators) ? parsed.indicators.slice(0, 6) : [];
   const limits = Array.isArray(parsed.limits) ? parsed.limits.slice(0, 5) : [
-    'الفحص تم عبر نموذج متعدد الوسائط (gemini-4-hydrogen) وليس بديلاً عن تحليل جنائي صوتي متخصص للـ Deepfake.',
+    `الفحص تم عبر نموذج متعدد الوسائط (${MODEL_ID}) وليس بديلاً عن تحليل جنائي صوتي متخصص للـ Deepfake.`,
   ];
   const suspiciousPhrases = Array.isArray(parsed.suspicious_phrases) ? parsed.suspicious_phrases.slice(0, 12) : [];
 
   const result = {
     filename: safeFilename,
-    meta: `${(file.size / 1024).toFixed(1)} KB • ${effectiveMime} • تحليل خادم فعلي (gemini-4-hydrogen)`,
+    meta: `${(file.size / 1024).toFixed(1)} KB • ${effectiveMime} • تحليل خادم فعلي (${MODEL_ID})`,
     level,
     score,
     badgeText: String(parsed.badge_text || 'تم التحليل الصوتي').slice(0, 60),
@@ -330,7 +332,7 @@ Deno.serve(async (req: Request) => {
     deepfakeNote: String(parsed.deepfake_note || '').slice(0, 800),
     limits: limits.map((l) => String(l).slice(0, 400)),
     conclusion: String(parsed.conclusion || '').slice(0, 600),
-    engine: 'gemini-4-hydrogen',
+    engine: MODEL_ID,
   };
 
   let scanId: string | null = null;
@@ -356,7 +358,7 @@ Deno.serve(async (req: Request) => {
         risk_score: score,
         headline: result.conclusion,
         advice: result.conclusion,
-        analysis_engine: 'gemini-4-hydrogen',
+        analysis_engine: MODEL_ID,
         is_demo_sample: false,
       })
       .select('id')

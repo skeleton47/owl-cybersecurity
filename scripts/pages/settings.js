@@ -59,6 +59,73 @@ export function mountPage() {
   const sessionsList = document.getElementById('active-sessions-list');
   const auditList = document.getElementById('audit-logs-list');
 
+  const mfaBadge = document.getElementById('mfa-status-badge');
+  const mfaFactorsList = document.getElementById('mfa-factors-list');
+  const mfaEnrollBtn = document.getElementById('mfa-enroll-btn');
+  const mfaEnrollBox = document.getElementById('mfa-enroll-box');
+  const mfaQrImg = document.getElementById('mfa-qr-img');
+  const mfaSecretCode = document.getElementById('mfa-secret-code');
+  const mfaVerifyCode = document.getElementById('mfa-verify-code');
+  const mfaVerifyBtn = document.getElementById('mfa-verify-btn');
+  const mfaCancelBtn = document.getElementById('mfa-cancel-btn');
+  const mfaCopyBtn = document.getElementById('mfa-copy-secret');
+  let pendingEnrollFactorId = null;
+
+  async function loadMfaStatus() {
+    if (!mfaBadge || !mfaFactorsList) return;
+    const mfa = await authService.getMfaStatus();
+    if (!mfa.ok) {
+      mfaBadge.textContent = 'تعذر التحقق';
+      return;
+    }
+    const verified = mfa.verifiedTotpFactors || [];
+    if (verified.length > 0) {
+      mfaBadge.textContent = 'مفعّل (AAL2)';
+      mfaBadge.className = 'px-gutter-sm py-gutter-xs rounded-full bg-primary/15 border border-primary/40 font-label text-label-sm text-primary';
+      if (mfaEnrollBtn) mfaEnrollBtn.hidden = true;
+    } else {
+      mfaBadge.textContent = 'غير مفعّل';
+      mfaBadge.className = 'px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high border border-outline-variant font-label text-label-sm text-on-surface-variant';
+      if (mfaEnrollBtn) mfaEnrollBtn.hidden = false;
+    }
+
+    mfaFactorsList.innerHTML = '';
+    for (const f of verified) {
+      mfaFactorsList.appendChild(
+        el('div', { className: 'flex flex-wrap items-center justify-between gap-2 p-gutter-sm rounded bg-surface-container-low border border-outline-variant' }, [
+          el('div', { className: 'min-w-0' }, [
+            el('p', { className: 'font-label text-label-sm text-on-surface truncate', text: f.friendly_name || 'تطبيق المصادقة (TOTP)' }),
+            el('p', { className: 'font-body text-body-sm text-on-surface-variant', text: `تم التفعيل: ${formatDateTimeExact(f.updated_at || f.created_at)}` }),
+          ]),
+          el('button', {
+            type: 'button',
+            className: 'px-2.5 py-1 rounded bg-surface-container-high border border-secondary-container/60 font-label text-label-sm text-secondary hover:border-secondary transition-colors',
+            text: 'إلغاء التفعيل',
+            onClick: () => {
+              openModal({
+                title: 'إلغاء تفعيل التحقق بخطوتين (2FA)',
+                content: 'ده هيقلل حماية حسابك ويعتمد على كلمة المرور فقط عند الدخول. تحب نكمل؟',
+                footerActions: [
+                  { label: 'تراجع', variant: 'secondary' },
+                  {
+                    label: 'إلغاء التفعيل',
+                    variant: 'danger',
+                    onClick: async (close) => {
+                      const unRes = await authService.unenrollTotp({ factorId: f.id });
+                      close();
+                      showToast(unRes.ok ? unRes.message : unRes.error, unRes.ok ? 'info' : 'error');
+                      if (unRes.ok) loadMfaStatus();
+                    },
+                  },
+                ],
+              });
+            },
+          }),
+        ])
+      );
+    }
+  }
+
   async function loadAll() {
     const identity = await enforceAuthGuard();
     if (!identity.ok || !identity.user) {
@@ -84,6 +151,7 @@ export function mountPage() {
     if (autoDelCheck) autoDelCheck.checked = Boolean(res.settings?.auto_delete_audio);
     if (loginAlertCheck) loginAlertCheck.checked = Boolean(res.settings?.suspicious_login_alerts);
 
+    loadMfaStatus();
     loadSessions();
     loadAuditLogs();
   }
@@ -242,6 +310,63 @@ export function mountPage() {
         },
       ],
     });
+  });
+
+  mfaEnrollBtn?.addEventListener('click', async () => {
+    mfaEnrollBtn.disabled = true;
+    const res = await authService.enrollTotp();
+    mfaEnrollBtn.disabled = false;
+    if (!res.ok) {
+      showToast(res.error, 'error');
+      return;
+    }
+    pendingEnrollFactorId = res.factorId;
+    if (mfaQrImg && typeof res.qrCode === 'string') {
+      const trimmed = res.qrCode.trim();
+      if (trimmed.startsWith('data:image/svg+xml')) {
+        mfaQrImg.src = trimmed;
+      } else if (trimmed.startsWith('<svg')) {
+        mfaQrImg.src = `data:image/svg+xml;utf8,${encodeURIComponent(trimmed)}`;
+      }
+    }
+    if (mfaSecretCode) mfaSecretCode.textContent = res.secret || '';
+    if (mfaVerifyCode) mfaVerifyCode.value = '';
+    if (mfaEnrollBox) mfaEnrollBox.hidden = false;
+    mfaEnrollBtn.hidden = true;
+    mfaVerifyCode?.focus();
+  });
+
+  mfaCopyBtn?.addEventListener('click', async () => {
+    const secret = mfaSecretCode?.textContent || '';
+    if (!secret) return;
+    try {
+      await navigator.clipboard.writeText(secret);
+      showToast('تم نسخ المفتاح السري — الصقه في تطبيق المصادقة.', 'success');
+    } catch {
+      showToast('انسخ المفتاح يدوياً من المربع.', 'info');
+    }
+  });
+
+  mfaCancelBtn?.addEventListener('click', async () => {
+    if (pendingEnrollFactorId) {
+      await authService.unenrollTotp({ factorId: pendingEnrollFactorId }).catch(() => {});
+      pendingEnrollFactorId = null;
+    }
+    if (mfaEnrollBox) mfaEnrollBox.hidden = true;
+    loadMfaStatus();
+  });
+
+  mfaVerifyBtn?.addEventListener('click', async () => {
+    const code = mfaVerifyCode?.value || '';
+    mfaVerifyBtn.disabled = true;
+    const res = await authService.verifyTotpCode({ factorId: pendingEnrollFactorId, code });
+    mfaVerifyBtn.disabled = false;
+    showToast(res.ok ? res.message : res.error, res.ok ? 'success' : 'error');
+    if (res.ok) {
+      pendingEnrollFactorId = null;
+      if (mfaEnrollBox) mfaEnrollBox.hidden = true;
+      loadMfaStatus();
+    }
   });
 
   loadAll();
